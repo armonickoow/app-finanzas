@@ -1,6 +1,6 @@
 import { getUserDisplayName, areInSameCouple, getPartnerName } from "../config.js";
 import { getCurrentUser } from "./auth.js";
-import { getCurrency } from "./summary.js";
+import { getCurrency, getExchangeRate } from "./summary.js";
 
 // Paleta de colores ejecutiva (Estilo Pro)
 const C = {
@@ -46,7 +46,16 @@ export async function exportToExcel(transactions = [], currentUser = null) {
     return;
   }
 
-  const NUM_FMT = getCurrency() === "AUD" ? "$#,##0.00" : "$#,##0";
+  const currency = getCurrency();
+  const rate = getExchangeRate();
+  const isAud = currency === "AUD";
+  const NUM_FMT = isAud ? "$#,##0.00" : "$#,##0";
+
+  // Normalizar transacciones según moneda
+  const normalizedTransactions = transactions.map(t => ({
+    ...t,
+    amount: isAud ? Number(((Number(t.amount) || 0) / rate).toFixed(2)) : (Number(t.amount) || 0)
+  }));
 
   // 1. Obtener usuario activo
   let user = currentUser;
@@ -59,15 +68,13 @@ export async function exportToExcel(transactions = [], currentUser = null) {
   const partnerName = getPartnerName(user);
 
   // 2. Filtrar movimientos
-  // Mis Gastos: todos los movimientos propios (privados y públicos)
-  const misGastos = transactions.filter(t => t.user_id === userId);
+  // Mis Gastos: movimientos propios personales (es_privado: true)
+  const misGastos = normalizedTransactions.filter(t => t.user_id === userId && t.es_privado === true);
 
-  // Gastos de Pareja: movimientos compartidos con su pareja
-  // Excluye gastos privados ajenos y excluye gastos de la otra pareja
-  const gastosPareja = transactions.filter(t => {
-    const esMio = t.user_id === userId;
+  // Gastos de Pareja: movimientos compartidos con su pareja (es_privado: false)
+  const gastosPareja = normalizedTransactions.filter(t => {
     const esDeMiPareja = areInSameCouple(userId, t.user_id);
-    return esDeMiPareja && (!t.es_privado || esMio);
+    return esDeMiPareja && t.es_privado === false;
   });
 
   // 3. Crear Libro ExcelJS

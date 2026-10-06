@@ -2,13 +2,20 @@ export function getCurrency() {
     return localStorage.getItem("app_currency") || "CLP";
 }
 
+export function getExchangeRate() {
+    const stored = Number(localStorage.getItem("app_exchange_rate_aud"));
+    return stored > 0 ? stored : 670;
+}
+
 export function formatCurrency(value) {
     const number = Number(value) || 0;
     const currency = getCurrency();
+    const rate = getExchangeRate();
     
     if (currency === "AUD") {
-        // Dólar australiano con 2 decimales
-        return "$" + number.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        // Convertir monto base de CLP a AUD
+        const converted = number / rate;
+        return "$" + converted.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     } else {
         // Peso chileno sin decimales
         return "$" + Math.round(number).toLocaleString("es-CL");
@@ -85,12 +92,15 @@ export function renderCategorySummary(transactions) {
       });
 
   const entries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
-  const values = entries.map(e => e[1]);
+  const currency = getCurrency();
+  const rate = getExchangeRate();
+  const values = entries.map(e => currency === "AUD" ? Number((e[1] / rate).toFixed(2)) : e[1]);
   const labels = entries.map(e => e[0]);
   const max = values.length ? Math.max(...values) : 1;
 
   entries.forEach(([categoryName, total]) => {
-      const percentage = (total / max) * 100;
+      const displayTotal = currency === "AUD" ? total / rate : total;
+      const percentage = (displayTotal / max) * 100;
       const element = document.createElement("div");
       element.className = "category-item";
 
@@ -133,6 +143,7 @@ function renderChart(labels, data) {
 
     const isDarkMode = document.body.classList.contains('dark-mode');
     const textColor = isDarkMode ? '#e2e8f0' : '#334155';
+    const currency = getCurrency();
 
     expenseChartInstance = new Chart(ctx, {
         type: 'doughnut',
@@ -152,6 +163,14 @@ function renderChart(labels, data) {
                 legend: {
                     position: 'right',
                     labels: { color: textColor, font: { size: 12 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const val = context.raw || 0;
+                            return ` ${context.label}: $${val.toLocaleString(currency === 'AUD' ? 'en-AU' : 'es-CL', { minimumFractionDigits: currency === 'AUD' ? 2 : 0, maximumFractionDigits: currency === 'AUD' ? 2 : 0 })}`;
+                        }
+                    }
                 }
             }
         }

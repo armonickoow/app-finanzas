@@ -4,7 +4,7 @@ const table = document.getElementById("transactionsTable");
 const filterType = document.getElementById("filterType");
 const filterCategory = document.getElementById("filterCategory");
 
-export function renderTable(transactions, onDeleteCallback, currentUserId) {
+export function renderTable(transactions, onDeleteCallback, currentUserId, onToggleScopeCallback) {
     if (!table) return;
     table.innerHTML = "";
     let filtered = [...transactions];
@@ -49,10 +49,15 @@ export function renderTable(transactions, onDeleteCallback, currentUserId) {
         }
 
         const isOwner = Boolean(activeUserId && transaction.user_id && transaction.user_id === activeUserId);
+        const isPersonal = transaction.es_privado === true;
+        const scopeBadgeHtml = isPersonal
+            ? `<button type="button" class="scope-badge scope-personal" title="${isOwner ? 'Gasto Personal. Haz clic para mover a Pareja' : 'Gasto Personal'}" data-id="${transaction.id}">👤 Personal</button>`
+            : `<button type="button" class="scope-badge scope-pareja" title="${isOwner ? 'Gasto de Pareja. Haz clic para mover a Personal' : 'Gasto de Pareja'}" data-id="${transaction.id}">👥 Pareja</button>`;
 
         row.innerHTML = `
             <td>${formatDate(transaction.date)}</td>
             <td class="${typeClass}">${typeText}</td>
+            <td>${scopeBadgeHtml}</td>
             <td>${transaction.category}</td>
             <td>${transaction.subcategory || "-"}</td>
             <td>${transaction.description}</td>
@@ -66,6 +71,13 @@ export function renderTable(transactions, onDeleteCallback, currentUserId) {
         const deleteBtn = row.querySelector(".delete-btn");
         if (deleteBtn) {
             deleteBtn.addEventListener("click", () => onDeleteCallback(transaction.id));
+        }
+
+        if (isOwner && onToggleScopeCallback) {
+            const scopeBtn = row.querySelector(".scope-badge");
+            if (scopeBtn) {
+                scopeBtn.addEventListener("click", () => onToggleScopeCallback(transaction.id, isPersonal));
+            }
         }
 
         table.appendChild(row);

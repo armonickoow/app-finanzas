@@ -106,19 +106,19 @@
     
             <div class="card income">
                 <div class="card-icon">📈</div>
-                <span>💵 Ingresos</span>
+                <span id="cardIncomeLabel">💵 Ingresos Personales</span>
                 <strong id="totalIncome">$0</strong>
             </div>
     
             <div class="card expense">
                 <div class="card-icon">📉</div>
-                <span>🔴 Egresos</span>
+                <span id="cardExpenseLabel">🔴 Egresos Personales</span>
                 <strong id="totalExpense">$0</strong>
             </div>
     
             <div class="card balance">
                 <div class="card-icon">💳</div>
-                <span>💳 Saldo Disponible</span>
+                <span id="cardBalanceLabel">💳 Saldo Disponible Personal</span>
                 <strong id="balance">$0</strong>
             </div>
     
@@ -132,9 +132,9 @@
                         <span class="savings-badge">🏦 Fondo Independiente</span>
                         <span class="savings-tag">Protegido del Saldo</span>
                     </div>
-                    <h2>Fondo de Ahorro Acumulado</h2>
+                    <h2 id="savingsSectionTitle">Fondo de Ahorro Personal</h2>
                     <strong id="totalSavings" class="savings-amount">$0</strong>
-                    <p class="savings-subtext">Este fondo está separado de tu saldo disponible para proteger tus ahorros.</p>
+                    <p id="savingsSectionSubtext" class="savings-subtext">Tu ahorro personal independiente, no compartido con tu pareja.</p>
                 </div>
                 <div class="savings-actions-box">
                     <button type="button" id="btnWithdrawSavings" class="btn-action-withdraw" title="Retirar dinero del ahorro y sumarlo a ingresos">
@@ -151,7 +151,14 @@
         <!-- FORMULARIO -->
         <section class="panel">
     
-            <h2>Registrar movimiento</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h2 id="formHeaderTitle" style="margin: 0;">Registrar movimiento personal</h2>
+                <div class="scope-selector" style="display: flex; gap: 8px;">
+                    <button type="button" id="scopeBtnPersonal" class="scope-toggle-btn active" title="Registrar como gasto personal (no afecta a tu pareja)">👤 Personal</button>
+                    <button type="button" id="scopeBtnPareja" class="scope-toggle-btn" title="Registrar como gasto de pareja (compartido)">👥 Pareja</button>
+                </div>
+                <input type="hidden" id="movementScope" value="personal">
+            </div>
     
             <form id="financeForm">
     
@@ -265,15 +272,17 @@
     
     
                     <div>
-                        <label>Monto</label>
+                        <label id="amountInputLabel">Monto ($ CLP)</label>
     
                         <input
                             type="number"
                             id="amount"
                             placeholder="0"
                             min="0"
+                            step="any"
                             required
                         >
+                        <div id="amountConversionPreview" style="font-size: 0.8rem; color: #64748b; margin-top: 4px; min-height: 18px;"></div>
                     </div>
     
                 </div>
@@ -323,6 +332,7 @@
                         <tr>
                             <th>Fecha</th>
                             <th>Tipo</th>
+                            <th>Ámbito</th>
                             <th>Categoría</th>
                             <th>Subcategoría</th>
                             <th>Descripción</th>
@@ -372,8 +382,8 @@
             </p>
 
             <div class="modal-field">
-                <label for="savingsTransferAmount">Monto ($):</label>
-                <input type="number" id="savingsTransferAmount" min="1" placeholder="Ej: 100000" required>
+                <label for="savingsTransferAmount" id="savingsTransferAmountLabel">Monto ($):</label>
+                <input type="number" id="savingsTransferAmount" min="0.01" step="any" placeholder="0" required>
             </div>
 
             <div class="modal-field">
@@ -404,41 +414,153 @@
 
 <!-- MODAL DE CONFIGURACIÓN / PERFIL -->
 <div id="settingsModal" class="modal-overlay" style="display: none;">
-    <div class="modal-content">
-        <h2 style="margin-bottom: 20px; color: #1e293b; font-size: 1.4rem;">⚙️ Configuración de Perfil</h2>
-        <form id="settingsForm">
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; font-weight: 600; margin-bottom: 5px; color: #334155; font-size: 14px;">Mi Nickname:</label>
-                <input type="text" id="profileName" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; background: #f8fafc; color: #1e293b; font-size: 14px;">
+    <div class="modal-card settings-modal-card">
+        <div class="modal-header">
+            <h3>⚙️ Configuración de Perfil</h3>
+            <button type="button" id="closeSettingsModalX" class="modal-close-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <form id="settingsForm" class="settings-form">
+            <div class="settings-body">
+                <div class="settings-field">
+                    <label for="profileName">Mi Nickname:</label>
+                    <input type="text" id="profileName" class="settings-input" required placeholder="Tu nombre o apodo">
+                </div>
+
+                <div class="settings-field">
+                    <label for="profileHogarId">Unirme a un Hogar (ID):</label>
+                    <input type="text" id="profileHogarId" class="settings-input" placeholder="ID del grupo compartido">
+                    <p class="settings-help-text">Pega el ID del grupo de tu pareja para vincularse (o déjalo así si ya están unidos).</p>
+                </div>
+
+                <div class="settings-grid-row">
+                    <div class="settings-field">
+                        <label for="profileCurrency">Moneda:</label>
+                        <select id="profileCurrency" class="settings-input">
+                            <option value="CLP">Pesos Chilenos (CLP)</option>
+                            <option value="AUD">Dólares Australianos (AUD)</option>
+                        </select>
+                    </div>
+
+                    <div class="settings-field">
+                        <label for="profileExchangeRate">Tasa de Cambio (1 AUD):</label>
+                        <div class="settings-exchange-row">
+                            <input type="number" id="profileExchangeRate" class="settings-input" step="any" min="1" placeholder="670">
+                            <button type="button" id="btnFetchExchangeRate" class="btn-fetch-rate" title="Consultar tasa de mercado en tiempo real">
+                                🔄 En vivo
+                            </button>
+                        </div>
+                        <p id="exchangeRateHelperText" class="settings-help-text">Ej: Con 670, $670 CLP = $1.00 AUD</p>
+                    </div>
+                </div>
+
+                <div class="checkbox-container settings-checkbox">
+                    <label class="custom-checkbox">
+                        <input type="checkbox" id="profileShareSavings">
+                        <span class="checkmark"></span>
+                        <span class="label-text">Juntar mis ahorros con los de mi pareja</span>
+                    </label>
+                </div>
+
+                <div class="settings-security-box">
+                    <label class="settings-security-title">🔒 Seguridad Gastos de Pareja:</label>
+                    <div class="settings-security-actions">
+                        <button type="button" id="settingsChangePinBtn" class="btn-settings-action">
+                            🔑 Cambiar PIN de 4 dígitos
+                        </button>
+                        <button type="button" id="settingsForgetPinBtn" class="btn-settings-action btn-danger-action">
+                            🚪 Olvidar clave en este equipo
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; font-weight: 600; margin-bottom: 5px; color: #334155; font-size: 14px;">Unirme a un Hogar (ID):</label>
-                <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 5px;">Pega el ID del grupo de tu pareja para vincularse (o déjalo así si ya están unidos).</p>
-                <input type="text" id="profileHogarId" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; background: #f8fafc; color: #1e293b; font-size: 14px;">
+            <div class="modal-footer settings-modal-footer">
+                <button type="button" id="closeSettingsBtn" class="btn-cancel">Cancelar</button>
+                <button type="submit" class="btn-confirm btn-save-settings">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DE PIN / ACCESO A GASTOS DE PAREJA -->
+<div id="pinModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 380px;">
+        <div class="modal-header">
+            <h3 id="pinModalTitle">🔒 Acceso a Gastos de Pareja</h3>
+            <button type="button" id="closePinModal" class="modal-close-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <form id="pinForm" style="padding: 20px;">
+            <p id="pinModalDesc" class="modal-desc" style="margin-bottom: 20px; font-size: 0.9rem; color: #64748b; text-align: center;">
+                Ingresa tu clave de 4 dígitos para ver las finanzas de pareja.
+            </p>
+
+            <div id="pinInputGroup" style="display: flex; justify-content: center; gap: 10px; margin-bottom: 20px;">
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" required autocomplete="off">
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" required autocomplete="off">
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" required autocomplete="off">
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" required autocomplete="off">
             </div>
 
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; font-weight: 600; margin-bottom: 5px; color: #334155; font-size: 14px;">Moneda de Visualización:</label>
-                <select id="profileCurrency" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #1e293b; font-size: 14px;">
-                    <option value="CLP">Pesos Chilenos (CLP)</option>
-                    <option value="AUD">Dólares Australianos (AUD)</option>
-                </select>
+            <!-- Grupo para confirmar PIN (solo al crear/cambiar clave) -->
+            <div id="pinConfirmContainer" style="display: none; margin-bottom: 20px;">
+                <p style="font-size: 0.85rem; color: #64748b; text-align: center; margin-bottom: 10px;">Confirma tu clave de 4 dígitos:</p>
+                <div style="display: flex; justify-content: center; gap: 10px;">
+                    <input type="password" maxlength="1" class="pin-digit-confirm" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+                    <input type="password" maxlength="1" class="pin-digit-confirm" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+                    <input type="password" maxlength="1" class="pin-digit-confirm" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+                    <input type="password" maxlength="1" class="pin-digit-confirm" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+                </div>
             </div>
 
-            <div class="checkbox-container" style="margin-bottom: 20px;">
+            <div id="pinErrorMsg" style="display: none; color: #ef4444; font-size: 0.85rem; text-align: center; margin-bottom: 15px; font-weight: 600;"></div>
+
+            <div class="checkbox-container" style="margin-bottom: 20px; justify-content: center;">
                 <label class="custom-checkbox">
-                    <input type="checkbox" id="profileShareSavings">
+                    <input type="checkbox" id="rememberPinCheckbox" checked>
                     <span class="checkmark"></span>
-                    <span class="label-text">Juntar mis ahorros con los de mi pareja</span>
+                    <span class="label-text" style="font-size: 0.85rem;">Recordar clave en este dispositivo</span>
                 </label>
             </div>
 
-            <div class="modal-buttons" style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button type="button" id="closeSettingsBtn" class="btn-cancel" style="padding: 10px 15px; border-radius: 8px; background: #e2e8f0; color: #475569; border: none; cursor: pointer;">Cancelar</button>
-                <button type="submit" class="btn-confirm" style="padding: 10px 15px; border-radius: 8px; background: #3b82f6; color: white; border: none; cursor: pointer; font-weight: bold;">Guardar Cambios</button>
+            <div class="modal-footer" style="display: flex; gap: 10px; justify-content: stretch; padding: 0;">
+                <button type="button" id="cancelPinBtn" class="btn-cancel" style="flex: 1;">Cancelar</button>
+                <button type="submit" id="submitPinBtn" class="btn-confirm" style="flex: 1;">Ingresar</button>
+            </div>
+
+            <div id="forgotPinBox" style="text-align: center; margin-top: 15px;">
+                <button type="button" id="resetPinBtn" style="background: none; border: none; color: #64748b; font-size: 0.8rem; cursor: pointer; text-decoration: underline;">
+                    ¿Olvidaste o quieres cambiar tu PIN?
+                </button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- MODAL DE MIGRACIÓN / SEPARACIÓN DE MOVIMIENTOS -->
+<div id="migrationModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 440px;">
+        <div class="modal-header">
+            <h3>✨ Separación de Finanzas</h3>
+        </div>
+        <div style="padding: 20px;">
+            <p style="font-size: 0.95rem; color: #334155; line-height: 1.5; margin-bottom: 15px;">
+                Hemos creado dos espacios completamente independientes: <strong>Mis Gastos (Personal)</strong> y <strong>Gastos de Pareja</strong>.
+            </p>
+            <p style="font-size: 0.9rem; color: #64748b; line-height: 1.5; margin-bottom: 20px;">
+                ¿Dónde deseas ubicar tus movimientos registrados anteriormente para que tus balances queden ordenados?
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button type="button" id="migrateToPersonalBtn" class="btn-confirm" style="width: 100%; padding: 12px; background: #3b82f6; font-size: 0.95rem;">
+                    👤 Dejar en Mis Gastos (Personal)
+                </button>
+                <button type="button" id="migrateToParejaBtn" class="btn-cancel" style="width: 100%; padding: 12px; font-size: 0.95rem; border: 1px solid #cbd5e1;">
+                    👥 Mover a Gastos de Pareja
+                </button>
+            </div>
+            <p style="font-size: 0.8rem; color: #94a3b8; text-align: center; margin-top: 15px;">
+                (Podrás cambiar el destino de cualquier movimiento individual haciendo clic sobre su etiqueta en la tabla).
+            </p>
+        </div>
     </div>
 </div>
 

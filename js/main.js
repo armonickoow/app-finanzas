@@ -1,11 +1,19 @@
 import { subcategories } from "./data/categories.js";
-import { fetchHogarId, fetchMovimientos, insertMovimiento, deleteMovimiento, MI_PERFIL } from "./services/supabaseService.js";
-import { updateSummaryCards, renderCategorySummary } from "./modules/summary.js";
+import { 
+    fetchHogarId, 
+    fetchMovimientos, 
+    insertMovimiento, 
+    deleteMovimiento, 
+    updateMovimientoAmbito, 
+    bulkUpdateMovimientosAmbito, 
+    MI_PERFIL 
+} from "./services/supabaseService.js";
+import { updateSummaryCards, renderCategorySummary, getCurrency, getExchangeRate } from "./modules/summary.js";
 import { renderTable, populateCategoryFilter } from "./modules/ui.js";
 import { exportToExcel } from "./modules/excel.js";
 import { loginUser, logoutUser, getCurrentUser, onAuthStateChange } from "./modules/auth.js";
 import { initTheme } from "./modules/theme.js";
-import { cambiarVista, filtrarMovimientos } from "./modules/views.js";
+import { cambiarVista, filtrarMovimientos, getVistaActual } from "./modules/views.js";
 import { supabaseClient } from "./config.js";
 
 let transactions = [];
@@ -30,6 +38,8 @@ const profileName = document.getElementById("profileName");
 const profileHogarId = document.getElementById("profileHogarId");
 const profileShareSavings = document.getElementById("profileShareSavings");
 const profileCurrency = document.getElementById("profileCurrency");
+const profileExchangeRate = document.getElementById("profileExchangeRate");
+const btnFetchExchangeRate = document.getElementById("btnFetchExchangeRate");
 
 // Elementos Formulario Principal
 const form = document.getElementById("financeForm");
@@ -40,10 +50,17 @@ const subcategory = document.getElementById("subcategory");
 const description = document.getElementById("description");
 const payment = document.getElementById("payment");
 const amount = document.getElementById("amount");
-const esPrivado = document.getElementById("esPrivado");
+const amountInputLabel = document.getElementById("amountInputLabel");
+const amountConversionPreview = document.getElementById("amountConversionPreview");
 const filterType = document.getElementById("filterType");
 const filterCategory = document.getElementById("filterCategory");
 const exportBtn = document.getElementById("exportExcel");
+
+// Selector de Ámbito en Formulario
+const scopeBtnPersonal = document.getElementById("scopeBtnPersonal");
+const scopeBtnPareja = document.getElementById("scopeBtnPareja");
+const movementScope = document.getElementById("movementScope");
+const formHeaderTitle = document.getElementById("formHeaderTitle");
 
 // Botones de Vistas / Pestañas
 const btnMisGastos = document.getElementById("btn-mis-gastos");
@@ -66,6 +83,37 @@ if (filterCategory) {
 }
 if (exportBtn) exportBtn.addEventListener("click", () => exportToExcel(transactions, currentUser));
 
+export function updateAmountLabels() {
+    const currency = getCurrency();
+    const rate = getExchangeRate();
+    if (amountInputLabel) {
+        amountInputLabel.textContent = `Monto ($ ${currency})`;
+    }
+    const savingsAmountLabel = document.getElementById("savingsTransferAmountLabel");
+    if (savingsAmountLabel) {
+        savingsAmountLabel.textContent = `Monto ($ ${currency}):`;
+    }
+
+    if (amount && amountConversionPreview) {
+        const val = Number(amount.value);
+        if (!val || val <= 0) {
+            amountConversionPreview.textContent = "";
+            return;
+        }
+        if (currency === "AUD") {
+            const inClp = Math.round(val * rate);
+            amountConversionPreview.textContent = `≈ $${inClp.toLocaleString("es-CL")} CLP (Tasa: 1 AUD = $${rate} CLP)`;
+        } else {
+            const inAud = (val / rate).toFixed(2);
+            amountConversionPreview.textContent = `≈ $${Number(inAud).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AUD (Tasa: 1 AUD = $${rate} CLP)`;
+        }
+    }
+}
+
+if (amount) {
+    amount.addEventListener("input", updateAmountLabels);
+}
+
 // Configuración de Pestañas (Vistas)
 if (btnMisGastos) {
     btnMisGastos.addEventListener("click", () => {
@@ -75,7 +123,24 @@ if (btnMisGastos) {
 
 if (btnPareja) {
     btnPareja.addEventListener("click", () => {
-        cambiarVista("pareja", currentUser, transactions, () => renderApp());
+        handleAccesoPareja();
+    });
+}
+
+// Selector de Ámbito en Formulario Principal
+if (scopeBtnPersonal && scopeBtnPareja && movementScope) {
+    scopeBtnPersonal.addEventListener("click", () => {
+        movementScope.value = "personal";
+        scopeBtnPersonal.classList.add("active");
+        scopeBtnPareja.classList.remove("active");
+        if (formHeaderTitle) formHeaderTitle.textContent = "Registrar movimiento personal";
+    });
+
+    scopeBtnPareja.addEventListener("click", () => {
+        movementScope.value = "pareja";
+        scopeBtnPareja.classList.add("active");
+        scopeBtnPersonal.classList.remove("active");
+        if (formHeaderTitle) formHeaderTitle.textContent = "Registrar movimiento de pareja";
     });
 }
 
@@ -164,8 +229,22 @@ function renderApp() {
     const visibleTransactions = filtrarMovimientos(transactions, currentUser);
     updateSummaryCards(visibleTransactions);
     populateCategoryFilter(visibleTransactions);
-    renderTable(visibleTransactions, handleDeleteTransaction, currentUser ? currentUser.id : null);
+    renderTable(visibleTransactions, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope);
     renderCategorySummary(visibleTransactions);
+}
+
+async function handleToggleScope(id, currentIsPersonal) {
+    try {
+        const newEsPrivado = !currentIsPersonal;
+        await updateMovimientoAmbito(id, newEsPrivado);
+        const item = transactions.find(t => t.id === id);
+        if (item) {
+            item.es_privado = newEsPrivado;
+        }
+        renderApp();
+    } catch (err) {
+        alert("No se pudo cambiar el ámbito del movimiento: " + (err.message || ""));
+    }
 }
 
 async function handleDeleteTransaction(id) {
@@ -185,6 +264,11 @@ if (form) {
     form.addEventListener("submit", async function(event) {
         event.preventDefault();
 
+        const isPersonal = movementScope ? movementScope.value === "personal" : (getVistaActual() === "mis_gastos");
+        const rawAmount = Number(amount.value);
+        const rate = getExchangeRate();
+        const baseAmount = getCurrency() === "AUD" ? Math.round(rawAmount * rate) : Math.round(rawAmount);
+
         const newTransaction = {
             type: type.value,
             date: date.value,
@@ -192,8 +276,8 @@ if (form) {
             subcategory: subcategory.value,
             description: description.value,
             payment: payment.value,
-            amount: Number(amount.value),
-            es_privado: esPrivado ? esPrivado.checked : false
+            amount: baseAmount,
+            es_privado: isPersonal
         };
 
         try {
@@ -204,6 +288,10 @@ if (form) {
                 form.reset();
                 if (date) date.value = new Date().toISOString().split("T")[0];
                 subcategory.innerHTML = `<option value="">Seleccionar</option>`;
+                // Restaurar el selector de ámbito según la vista actual
+                if (movementScope) {
+                    movementScope.value = getVistaActual() === "mis_gastos" ? "personal" : "pareja";
+                }
             }
         } catch (err) {
             alert(err.message || "Hubo un error al guardar el movimiento.");
@@ -224,6 +312,8 @@ async function loadUserData(user) {
     }
 
     renderApp();
+    updateAmountLabels();
+    checkLegacyMigration(user, transactions);
 }
 
 function handleUserLoggedOut() {
@@ -256,14 +346,18 @@ function openSavingsModal(mode) {
     if (savingsTransferDesc) savingsTransferDesc.value = "";
     if (savingsTransferPriv) savingsTransferPriv.checked = false;
 
+    const isPersonalView = getVistaActual() === "mis_gastos";
+
     if (mode === "withdraw") {
-        if (savingsModalTitle) savingsModalTitle.textContent = "💸 Retirar dinero del Ahorro";
-        if (savingsModalDesc)  savingsModalDesc.textContent  =
-            "El dinero retirado se descontará de tu fondo de ahorro y se sumará a tus ingresos operacionales.";
+        if (savingsModalTitle) savingsModalTitle.textContent = isPersonalView ? "💸 Retirar de Ahorro Personal" : "💸 Retirar de Ahorro de Pareja";
+        if (savingsModalDesc)  savingsModalDesc.textContent  = isPersonalView
+            ? "El dinero retirado se descontará de tu fondo de ahorro personal y se sumará a tus ingresos personales."
+            : "El dinero retirado se descontará del fondo de ahorro de la pareja y se sumará a los ingresos de la pareja.";
     } else {
-        if (savingsModalTitle) savingsModalTitle.textContent = "📥 Depositar en Ahorro";
-        if (savingsModalDesc)  savingsModalDesc.textContent  =
-            "El monto ingresado se descontará de tu balance operacional y pasará al fondo de ahorro protegido.";
+        if (savingsModalTitle) savingsModalTitle.textContent = isPersonalView ? "📥 Depositar en Ahorro Personal" : "📥 Depositar en Ahorro de Pareja";
+        if (savingsModalDesc)  savingsModalDesc.textContent  = isPersonalView
+            ? "El monto ingresado se descontará de tu saldo disponible personal y pasará a tu fondo de ahorro personal."
+            : "El monto ingresado se descontará del saldo disponible de la pareja y pasará al fondo de ahorro de la pareja.";
     }
     savingsModal.style.display = "flex";
 }
@@ -284,13 +378,15 @@ if (savingsTransferForm) {
     savingsTransferForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const mode  = savingsTransferType?.value;
-        const monto = Number(savingsTransferAmt?.value);
-        const desc  = savingsTransferDesc?.value?.trim();
-        const fecha = savingsTransferDate?.value;
-        const priv  = savingsTransferPriv?.checked || false;
+        const rawMonto = Number(savingsTransferAmt?.value);
+        const desc     = savingsTransferDesc?.value?.trim();
+        const fecha    = savingsTransferDate?.value;
+        const isPersonalSaving = getVistaActual() === "mis_gastos";
 
-        if (!monto || monto <= 0 || !desc || !fecha) return;
+        if (!rawMonto || rawMonto <= 0 || !desc || !fecha) return;
 
+        const rate = getExchangeRate();
+        const baseMonto = getCurrency() === "AUD" ? Math.round(rawMonto * rate) : Math.round(rawMonto);
         const tipoMovimiento = mode === "withdraw" ? "retiro_ahorro" : "deposito_ahorro";
 
         try {
@@ -301,8 +397,8 @@ if (savingsTransferForm) {
                 subcategory: "",
                 description: desc,
                 payment: "Transferencia",
-                amount: monto,
-                es_privado: priv
+                amount: baseMonto,
+                es_privado: isPersonalSaving
             });
             if (saved) {
                 transactions.unshift(saved);
@@ -338,12 +434,45 @@ if (settingsBtn && settingsModal) {
         if (profileCurrency) {
             profileCurrency.value = localStorage.getItem("app_currency") || "CLP";
         }
+        if (profileExchangeRate) {
+            profileExchangeRate.value = localStorage.getItem("app_exchange_rate_aud") || "670";
+        }
         settingsModal.style.display = "flex";
     });
 
-    closeSettingsBtn.addEventListener("click", () => {
+    const closeSettings = () => {
         settingsModal.style.display = "none";
+    };
+
+    if (closeSettingsBtn) closeSettingsBtn.addEventListener("click", closeSettings);
+    const closeSettingsModalX = document.getElementById("closeSettingsModalX");
+    if (closeSettingsModalX) closeSettingsModalX.addEventListener("click", closeSettings);
+    settingsModal.addEventListener("click", (e) => {
+        if (e.target === settingsModal) closeSettings();
     });
+
+    if (btnFetchExchangeRate) {
+        btnFetchExchangeRate.addEventListener("click", async () => {
+            btnFetchExchangeRate.disabled = true;
+            btnFetchExchangeRate.textContent = "Consultando...";
+            try {
+                const res = await fetch("https://open.er-api.com/v6/latest/AUD");
+                const data = await res.json();
+                if (data?.rates?.CLP) {
+                    const liveRate = Math.round(data.rates.CLP);
+                    if (profileExchangeRate) profileExchangeRate.value = liveRate;
+                    alert(`Tasa actual de mercado obtenida: 1 AUD = $${liveRate} CLP`);
+                } else {
+                    alert("No se pudo obtener la tasa en vivo. Puedes ingresar el valor manualmente.");
+                }
+            } catch (err) {
+                alert("No se pudo conectar al servidor de divisas. Puedes ingresar el valor manualmente.");
+            } finally {
+                btnFetchExchangeRate.disabled = false;
+                btnFetchExchangeRate.textContent = "🔄 En vivo";
+            }
+        });
+    }
 
     settingsForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -356,8 +485,11 @@ if (settingsBtn && settingsModal) {
         const newHogar = profileHogarId.value.trim() || null;
         const newShare = profileShareSavings.checked;
         const newCurrency = profileCurrency.value;
+        const newRate = Number(profileExchangeRate?.value) || 670;
 
         localStorage.setItem("app_currency", newCurrency);
+        localStorage.setItem("app_exchange_rate_aud", newRate.toString());
+        updateAmountLabels();
 
         const { error } = await supabaseClient
             .from("perfiles")
@@ -384,5 +516,258 @@ if (settingsBtn && settingsModal) {
         
         btn.textContent = "Guardar Cambios";
         btn.disabled = false;
+    });
+}
+
+// ─── SEGURIDAD / PIN PARA GASTOS DE PAREJA ──────────────────────────────────
+const pinModal = document.getElementById("pinModal");
+const pinModalTitle = document.getElementById("pinModalTitle");
+const pinModalDesc = document.getElementById("pinModalDesc");
+const pinForm = document.getElementById("pinForm");
+const pinDigits = Array.from(document.querySelectorAll(".pin-digit"));
+const pinConfirmContainer = document.getElementById("pinConfirmContainer");
+const pinDigitsConfirm = Array.from(document.querySelectorAll(".pin-digit-confirm"));
+const pinErrorMsg = document.getElementById("pinErrorMsg");
+const rememberPinCheckbox = document.getElementById("rememberPinCheckbox");
+const cancelPinBtn = document.getElementById("cancelPinBtn");
+const closePinModal = document.getElementById("closePinModal");
+const resetPinBtn = document.getElementById("resetPinBtn");
+const submitPinBtn = document.getElementById("submitPinBtn");
+const settingsChangePinBtn = document.getElementById("settingsChangePinBtn");
+const settingsForgetPinBtn = document.getElementById("settingsForgetPinBtn");
+
+let pinModalMode = "access"; // "access" | "create" | "change"
+
+function getStoredPin() {
+    if (!currentUser) return null;
+    return localStorage.getItem(`pareja_pin_${currentUser.id}`);
+}
+
+function isPinRemembered() {
+    if (!currentUser) return false;
+    return localStorage.getItem(`pareja_pin_remembered_${currentUser.id}`) === "true";
+}
+
+function isSessionUnlocked() {
+    if (!currentUser) return false;
+    return sessionStorage.getItem(`pareja_pin_unlocked_${currentUser.id}`) === "true";
+}
+
+function unlockParejaSession(remember) {
+    if (!currentUser) return;
+    sessionStorage.setItem(`pareja_pin_unlocked_${currentUser.id}`, "true");
+    if (remember) {
+        localStorage.setItem(`pareja_pin_remembered_${currentUser.id}`, "true");
+    } else {
+        localStorage.removeItem(`pareja_pin_remembered_${currentUser.id}`);
+    }
+}
+
+function handleAccesoPareja() {
+    const pin = getStoredPin();
+    if (!pin) {
+        openPinModal("create");
+        return;
+    }
+
+    if (isPinRemembered() || isSessionUnlocked()) {
+        cambiarVista("pareja", currentUser, transactions, () => renderApp());
+    } else {
+        openPinModal("access");
+    }
+}
+
+function setupPinInputs(inputs) {
+    inputs.forEach((input, index) => {
+        input.addEventListener("input", (e) => {
+            const val = e.target.value.replace(/[^0-9]/g, "");
+            e.target.value = val ? val[0] : "";
+            if (val && index < inputs.length - 1) {
+                inputs[index + 1].focus();
+            }
+        });
+
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && !e.target.value && index > 0) {
+                inputs[index - 1].focus();
+            }
+        });
+
+        input.addEventListener("paste", (e) => {
+            e.preventDefault();
+            const paste = (e.clipboardData || window.clipboardData).getData("text").replace(/[^0-9]/g, "");
+            if (paste) {
+                inputs.forEach((inp, i) => {
+                    inp.value = paste[i] || "";
+                });
+                const nextIndex = Math.min(paste.length, inputs.length - 1);
+                inputs[nextIndex]?.focus();
+            }
+        });
+    });
+}
+
+setupPinInputs(pinDigits);
+setupPinInputs(pinDigitsConfirm);
+
+function openPinModal(mode = "access") {
+    pinModalMode = mode;
+    if (pinErrorMsg) pinErrorMsg.style.display = "none";
+    pinDigits.forEach(i => i.value = "");
+    pinDigitsConfirm.forEach(i => i.value = "");
+
+    if (mode === "create" || mode === "change") {
+        if (pinModalTitle) pinModalTitle.textContent = mode === "create" ? "🔒 Crear PIN (Gastos de Pareja)" : "🔑 Cambiar PIN de Acceso";
+        if (pinModalDesc) pinModalDesc.textContent = "Configura una clave de 4 números para proteger tus finanzas de pareja:";
+        if (pinConfirmContainer) pinConfirmContainer.style.display = "block";
+        if (submitPinBtn) submitPinBtn.textContent = "Guardar PIN";
+        if (resetPinBtn) resetPinBtn.style.display = "none";
+    } else {
+        if (pinModalTitle) pinModalTitle.textContent = "🔒 Acceso a Gastos de Pareja";
+        if (pinModalDesc) pinModalDesc.textContent = "Ingresa tu clave de 4 dígitos para ver las finanzas de pareja:";
+        if (pinConfirmContainer) pinConfirmContainer.style.display = "none";
+        if (submitPinBtn) submitPinBtn.textContent = "Ingresar";
+        if (resetPinBtn) resetPinBtn.style.display = "inline";
+    }
+
+    if (rememberPinCheckbox) {
+        rememberPinCheckbox.checked = isPinRemembered() || mode === "create";
+    }
+
+    if (pinModal) pinModal.style.display = "flex";
+    setTimeout(() => pinDigits[0]?.focus(), 150);
+}
+
+function closePinModalFn() {
+    if (pinModal) pinModal.style.display = "none";
+}
+
+if (cancelPinBtn) cancelPinBtn.addEventListener("click", closePinModalFn);
+if (closePinModal) closePinModal.addEventListener("click", closePinModalFn);
+
+if (resetPinBtn) {
+    resetPinBtn.addEventListener("click", () => {
+        const conf = confirm("¿Deseas restablecer tu clave de 4 dígitos para crear una nueva?");
+        if (conf) {
+            openPinModal("create");
+        }
+    });
+}
+
+if (settingsChangePinBtn) {
+    settingsChangePinBtn.addEventListener("click", () => {
+        if (settingsModal) settingsModal.style.display = "none";
+        openPinModal("change");
+    });
+}
+
+if (settingsForgetPinBtn) {
+    settingsForgetPinBtn.addEventListener("click", () => {
+        if (!currentUser) return;
+        localStorage.removeItem(`pareja_pin_remembered_${currentUser.id}`);
+        sessionStorage.removeItem(`pareja_pin_unlocked_${currentUser.id}`);
+        alert("Se ha olvidado la clave guardada en este equipo. Te solicitará el PIN la próxima vez que ingreses a Gastos de Pareja.");
+    });
+}
+
+function showPinError(msg) {
+    if (pinErrorMsg) {
+        pinErrorMsg.textContent = msg;
+        pinErrorMsg.style.display = "block";
+    }
+}
+
+if (pinForm) {
+    pinForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pin = pinDigits.map(i => i.value).join("");
+        if (pin.length !== 4) {
+            showPinError("Debes ingresar los 4 números.");
+            return;
+        }
+
+        if (pinModalMode === "create" || pinModalMode === "change") {
+            const confirmPin = pinDigitsConfirm.map(i => i.value).join("");
+            if (confirmPin.length !== 4) {
+                showPinError("Debes confirmar los 4 números.");
+                return;
+            }
+            if (pin !== confirmPin) {
+                showPinError("Las dos claves no coinciden.");
+                return;
+            }
+
+            localStorage.setItem(`pareja_pin_${currentUser.id}`, pin);
+            unlockParejaSession(rememberPinCheckbox?.checked);
+            closePinModalFn();
+            alert("¡PIN configurado exitosamente!");
+            cambiarVista("pareja", currentUser, transactions, () => renderApp());
+        } else {
+            const stored = getStoredPin();
+            if (pin === stored) {
+                unlockParejaSession(rememberPinCheckbox?.checked);
+                closePinModalFn();
+                cambiarVista("pareja", currentUser, transactions, () => renderApp());
+            } else {
+                showPinError("PIN incorrecto. Inténtalo de nuevo.");
+                pinDigits.forEach(i => i.value = "");
+                pinDigits[0]?.focus();
+            }
+        }
+    });
+}
+
+// ─── MIGRACIÓN DE MOVIMIENTOS ANTERIORES ────────────────────────────────────
+const migrationModal = document.getElementById("migrationModal");
+const migrateToPersonalBtn = document.getElementById("migrateToPersonalBtn");
+const migrateToParejaBtn = document.getElementById("migrateToParejaBtn");
+
+function checkLegacyMigration(user, userTransactions) {
+    if (!user) return;
+    const migrated = localStorage.getItem(`scope_migrated_${user.id}`);
+    if (migrated === "true") return;
+
+    // Solo si el usuario tiene transacciones creadas por él
+    const myTx = userTransactions.filter(t => t.user_id === user.id);
+    if (myTx.length === 0) {
+        localStorage.setItem(`scope_migrated_${user.id}`, "true");
+        return;
+    }
+
+    // Si todas tienen es_privado === false (porque antes no existía la opción de separar)
+    const hasAnyPrivate = myTx.some(t => t.es_privado === true);
+    if (!hasAnyPrivate) {
+        if (migrationModal) migrationModal.style.display = "flex";
+    }
+}
+
+if (migrateToPersonalBtn) {
+    migrateToPersonalBtn.addEventListener("click", async () => {
+        try {
+            migrateToPersonalBtn.disabled = true;
+            migrateToPersonalBtn.textContent = "Actualizando...";
+            await bulkUpdateMovimientosAmbito(true);
+            transactions.forEach(t => {
+                if (t.user_id === currentUser.id) t.es_privado = true;
+            });
+            localStorage.setItem(`scope_migrated_${currentUser.id}`, "true");
+            if (migrationModal) migrationModal.style.display = "none";
+            renderApp();
+            alert("Tus movimientos anteriores se han asignado a 'Mis Gastos (Personal)'.");
+        } catch (err) {
+            alert("Error al actualizar: " + (err.message || ""));
+        } finally {
+            migrateToPersonalBtn.disabled = false;
+            migrateToPersonalBtn.textContent = "👤 Dejar en Mis Gastos (Personal)";
+        }
+    });
+}
+
+if (migrateToParejaBtn) {
+    migrateToParejaBtn.addEventListener("click", () => {
+        localStorage.setItem(`scope_migrated_${currentUser.id}`, "true");
+        if (migrationModal) migrationModal.style.display = "none";
+        renderApp();
+        alert("Tus movimientos se mantuvieron en 'Gastos de Pareja'.");
     });
 }

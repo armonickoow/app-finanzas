@@ -147,3 +147,38 @@ export async function deleteMovimiento(id) {
     }
     return true;
 }
+
+export async function updateMovimientoAmbito(id, esPrivado) {
+    const user = await getCurrentUser();
+    if (!user) throw new Error("Usuario no autenticado");
+
+    const { data, error } = await supabaseClient
+        .from("movimientos")
+        .update({ es_privado: esPrivado })
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .select();
+
+    if (error) {
+        console.error("Error actualizando ámbito del movimiento:", error);
+        throw error;
+    }
+    return data ? data[0] : null;
+}
+
+export async function bulkUpdateMovimientosAmbito(esPrivado) {
+    const user = await getCurrentUser();
+    if (!user) throw new Error("Usuario no autenticado");
+
+    const { data, error } = await supabaseClient
+        .from("movimientos")
+        .update({ es_privado: esPrivado })
+        .eq("user_id", user.id)
+        .select();
+
+    if (error) {
+        console.error("Error en actualización masiva de movimientos:", error);
+        throw error;
+    }
+    return data || [];
+}

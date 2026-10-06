@@ -22,12 +22,51 @@ export function cambiarVista(nuevaVista, usuarioLogueado, todosLosMovimientos, c
     if (btnActivo) {
       btnActivo.classList.add('active');
     }
+
+    // 3. Actualizar textos contextuales de las tarjetas y formulario
+    actualizarTextosContextuales(vistaActual);
   }
 
-  // 3. Filtrar y renderizar si los datos están disponibles
+  // 4. Filtrar y renderizar si los datos están disponibles
   if (Array.isArray(todosLosMovimientos) && typeof callbackRender === 'function') {
     const filtrados = filtrarMovimientos(todosLosMovimientos, usuarioLogueado);
     callbackRender(filtrados);
+  }
+}
+
+export function actualizarTextosContextuales(vista) {
+  if (typeof document === 'undefined') return;
+
+  const cardIncomeLabel = document.getElementById("cardIncomeLabel");
+  const cardExpenseLabel = document.getElementById("cardExpenseLabel");
+  const cardBalanceLabel = document.getElementById("cardBalanceLabel");
+  const savingsTitle = document.getElementById("savingsSectionTitle");
+  const savingsSubtext = document.getElementById("savingsSectionSubtext");
+  const formHeader = document.getElementById("formHeaderTitle");
+  const scopePersonalBtn = document.getElementById("scopeBtnPersonal");
+  const scopeParejaBtn = document.getElementById("scopeBtnPareja");
+  const movementScopeInput = document.getElementById("movementScope");
+
+  if (vista === 'mis_gastos') {
+    if (cardIncomeLabel) cardIncomeLabel.textContent = "💵 Ingresos Personales";
+    if (cardExpenseLabel) cardExpenseLabel.textContent = "🔴 Egresos Personales";
+    if (cardBalanceLabel) cardBalanceLabel.textContent = "💳 Saldo Disponible Personal";
+    if (savingsTitle) savingsTitle.textContent = "Fondo de Ahorro Personal";
+    if (savingsSubtext) savingsSubtext.textContent = "Tu ahorro personal independiente, no compartido con tu pareja.";
+    if (formHeader) formHeader.textContent = "Registrar movimiento personal";
+    if (movementScopeInput) movementScopeInput.value = "personal";
+    if (scopePersonalBtn) scopePersonalBtn.classList.add("active");
+    if (scopeParejaBtn) scopeParejaBtn.classList.remove("active");
+  } else if (vista === 'pareja') {
+    if (cardIncomeLabel) cardIncomeLabel.textContent = "💵 Ingresos de Pareja";
+    if (cardExpenseLabel) cardExpenseLabel.textContent = "🔴 Egresos de Pareja";
+    if (cardBalanceLabel) cardBalanceLabel.textContent = "💳 Saldo Disponible de Pareja";
+    if (savingsTitle) savingsTitle.textContent = "Fondo de Ahorro de Pareja";
+    if (savingsSubtext) savingsSubtext.textContent = "Ahorro acumulado conjunto de la pareja.";
+    if (formHeader) formHeader.textContent = "Registrar movimiento de pareja";
+    if (movementScopeInput) movementScopeInput.value = "pareja";
+    if (scopePersonalBtn) scopePersonalBtn.classList.remove("active");
+    if (scopeParejaBtn) scopeParejaBtn.classList.add("active");
   }
 }
 
@@ -48,11 +87,13 @@ export function filtrarMovimientos(movimientos = [], usuarioLogueado = '') {
     const esPrivado = m.es_privado === true;
 
     if (vistaActual === 'mis_gastos') {
-      return esMio;
+      // SOLO gastos personales propios (privados para el usuario)
+      return esMio && esPrivado;
     }
     if (vistaActual === 'pareja') {
+      // SOLO gastos de pareja compartidos (no privados)
       if (!esDeMiPareja) return false;
-      if (esPrivado && !esMio) return false;
+      if (esPrivado) return false; // NUNCA incluir movimientos privados/personales
       
       // Si es un movimiento de ahorro y mi configuración dice no compartir, ocultar los ahorros del otro
       const esAhorro = m.type === 'ahorro' || m.type === 'retiro_ahorro' || m.type === 'deposito_ahorro';
