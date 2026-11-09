@@ -432,24 +432,36 @@
                     <p class="settings-help-text">Pega el ID del grupo de tu pareja para vincularse (o déjalo así si ya están unidos).</p>
                 </div>
 
+                <div class="settings-field">
+                    <label for="profileCurrency">Moneda de Visualización:</label>
+                    <select id="profileCurrency" class="settings-input">
+                        <option value="CLP">Pesos Chilenos (CLP)</option>
+                        <option value="AUD">Dólares Australianos (AUD)</option>
+                        <option value="USD">Dólares Americanos (USD)</option>
+                    </select>
+                </div>
+
                 <div class="settings-grid-row">
                     <div class="settings-field">
-                        <label for="profileCurrency">Moneda:</label>
-                        <select id="profileCurrency" class="settings-input">
-                            <option value="CLP">Pesos Chilenos (CLP)</option>
-                            <option value="AUD">Dólares Australianos (AUD)</option>
-                        </select>
-                    </div>
-
-                    <div class="settings-field">
-                        <label for="profileExchangeRate">Tasa de Cambio (1 AUD):</label>
+                        <label for="profileExchangeRateAud">Tasa AUD (1 AUD en CLP):</label>
                         <div class="settings-exchange-row">
-                            <input type="number" id="profileExchangeRate" class="settings-input" step="any" min="1" placeholder="670">
-                            <button type="button" id="btnFetchExchangeRate" class="btn-fetch-rate" title="Consultar tasa de mercado en tiempo real">
+                            <input type="number" id="profileExchangeRateAud" class="settings-input" step="any" min="1" placeholder="670">
+                            <button type="button" id="btnFetchExchangeRateAud" class="btn-fetch-rate" title="Consultar tasa AUD en vivo desde el mercado">
                                 🔄 En vivo
                             </button>
                         </div>
-                        <p id="exchangeRateHelperText" class="settings-help-text">Ej: Con 670, $670 CLP = $1.00 AUD</p>
+                        <p class="settings-help-text">Dólar Australiano</p>
+                    </div>
+
+                    <div class="settings-field">
+                        <label for="profileExchangeRateUsd">Tasa USD (1 USD en CLP):</label>
+                        <div class="settings-exchange-row">
+                            <input type="number" id="profileExchangeRateUsd" class="settings-input" step="any" min="1" placeholder="950">
+                            <button type="button" id="btnFetchExchangeRateUsd" class="btn-fetch-rate" title="Consultar tasa USD en vivo desde el mercado">
+                                🔄 En vivo
+                            </button>
+                        </div>
+                        <p class="settings-help-text">Dólar Americano</p>
                     </div>
                 </div>
 
@@ -477,6 +489,109 @@
             <div class="modal-footer settings-modal-footer">
                 <button type="button" id="closeSettingsBtn" class="btn-cancel">Cancelar</button>
                 <button type="submit" class="btn-confirm btn-save-settings">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL PARA EDITAR MOVIMIENTO -->
+<div id="editModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card settings-modal-card">
+        <div class="modal-header">
+            <h3>✏️ Editar Movimiento</h3>
+            <button type="button" id="closeEditModalX" class="modal-close-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <form id="editForm" class="settings-form">
+            <div class="settings-body">
+                <input type="hidden" id="editTxId">
+                <input type="hidden" id="editScopeValue" value="personal">
+
+                <div class="settings-field">
+                    <label>Ámbito del Movimiento:</label>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" id="editScopePersonal" class="scope-toggle-btn active" style="flex: 1; text-align: center; justify-content: center; display: flex; align-items: center; gap: 4px;">
+                            👤 Personal
+                        </button>
+                        <button type="button" id="editScopePareja" class="scope-toggle-btn" style="flex: 1; text-align: center; justify-content: center; display: flex; align-items: center; gap: 4px;">
+                            👥 Pareja
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-grid-row">
+                    <div class="settings-field">
+                        <label for="editType">Tipo:</label>
+                        <select id="editType" class="settings-input" required>
+                            <option value="egreso">🔴 Egreso</option>
+                            <option value="ingreso">💵 Ingreso</option>
+                            <option value="ahorro">💰 Ahorro</option>
+                            <option value="deposito_ahorro">📥 Depósito Ahorro</option>
+                            <option value="retiro_ahorro">💸 Retiro Ahorro</option>
+                        </select>
+                    </div>
+
+                    <div class="settings-field">
+                        <label for="editDate">Fecha:</label>
+                        <input type="date" id="editDate" class="settings-input" required>
+                    </div>
+                </div>
+
+                <div class="settings-grid-row">
+                    <div class="settings-field">
+                        <label for="editCategory">Categoría:</label>
+                        <select id="editCategory" class="settings-input" required>
+                            <option value="Alimentación">🍔 Alimentación</option>
+                            <option value="Vivienda">🏠 Vivienda</option>
+                            <option value="Transporte">🚗 Transporte</option>
+                            <option value="Servicios">💡 Servicios</option>
+                            <option value="Compras">🛒 Compras</option>
+                            <option value="Entretenimiento">🎮 Entretenimiento</option>
+                            <option value="Salud">🏥 Salud</option>
+                            <option value="Educación">📚 Educación</option>
+                            <option value="Viajes">✈️ Viajes</option>
+                            <option value="Deudas">💳 Deudas</option>
+                            <option value="Trabajo">💼 Trabajo</option>
+                            <option value="Ahorros">💰 Ahorros</option>
+                            <option value="Otros">📦 Otros</option>
+                        </select>
+                    </div>
+
+                    <div class="settings-field">
+                        <label for="editSubcategory">Subcategoría:</label>
+                        <select id="editSubcategory" class="settings-input">
+                            <option value="">Seleccionar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-field">
+                    <label for="editDescription">Descripción:</label>
+                    <input type="text" id="editDescription" class="settings-input" required placeholder="Ej: Compra supermercado">
+                </div>
+
+                <div class="settings-grid-row">
+                    <div class="settings-field">
+                        <label for="editPayment">Medio de Pago:</label>
+                        <select id="editPayment" class="settings-input">
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Débito">Débito</option>
+                            <option value="Crédito">Crédito</option>
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+
+                    <div class="settings-field">
+                        <label for="editAmount" id="editAmountLabel">Monto ($):</label>
+                        <input type="number" id="editAmount" class="settings-input" min="0.01" step="any" required placeholder="0">
+                        <div id="editAmountConversionPreview" style="font-size: 0.75rem; color: #64748b; margin-top: 4px; min-height: 16px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer settings-modal-footer">
+                <button type="button" id="closeEditModalBtn" class="btn-cancel">Cancelar</button>
+                <button type="submit" id="saveEditBtn" class="btn-confirm btn-save-settings">Guardar Cambios</button>
             </div>
         </form>
     </div>

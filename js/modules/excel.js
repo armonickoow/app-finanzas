@@ -48,13 +48,13 @@ export async function exportToExcel(transactions = [], currentUser = null) {
 
   const currency = getCurrency();
   const rate = getExchangeRate();
-  const isAud = currency === "AUD";
-  const NUM_FMT = isAud ? "$#,##0.00" : "$#,##0";
+  const isDecimal = currency === "AUD" || currency === "USD";
+  const NUM_FMT = isDecimal ? "$#,##0.00" : "$#,##0";
 
   // Normalizar transacciones según moneda
   const normalizedTransactions = transactions.map(t => ({
     ...t,
-    amount: isAud ? Number(((Number(t.amount) || 0) / rate).toFixed(2)) : (Number(t.amount) || 0)
+    amount: isDecimal ? Number(((Number(t.amount) || 0) / rate).toFixed(2)) : (Number(t.amount) || 0)
   }));
 
   // 1. Obtener usuario activo

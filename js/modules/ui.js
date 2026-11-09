@@ -4,7 +4,7 @@ const table = document.getElementById("transactionsTable");
 const filterType = document.getElementById("filterType");
 const filterCategory = document.getElementById("filterCategory");
 
-export function renderTable(transactions, onDeleteCallback, currentUserId, onToggleScopeCallback) {
+export function renderTable(transactions, onDeleteCallback, currentUserId, onToggleScopeCallback, onEditCallback) {
     if (!table) return;
     table.innerHTML = "";
     let filtered = [...transactions];
@@ -50,9 +50,12 @@ export function renderTable(transactions, onDeleteCallback, currentUserId, onTog
 
         const isOwner = Boolean(activeUserId && transaction.user_id && transaction.user_id === activeUserId);
         const isPersonal = transaction.es_privado === true;
+        // Los gastos de pareja pueden ser editados y gestionados por ambos miembros
+        const canManage = isOwner || !isPersonal;
+
         const scopeBadgeHtml = isPersonal
-            ? `<button type="button" class="scope-badge scope-personal" title="${isOwner ? 'Gasto Personal. Haz clic para mover a Pareja' : 'Gasto Personal'}" data-id="${transaction.id}">👤 Personal</button>`
-            : `<button type="button" class="scope-badge scope-pareja" title="${isOwner ? 'Gasto de Pareja. Haz clic para mover a Personal' : 'Gasto de Pareja'}" data-id="${transaction.id}">👥 Pareja</button>`;
+            ? `<button type="button" class="scope-badge scope-personal" title="${canManage ? 'Gasto Personal. Haz clic para mover a Pareja' : 'Gasto Personal'}" data-id="${transaction.id}">👤 Personal</button>`
+            : `<button type="button" class="scope-badge scope-pareja" title="${canManage ? 'Gasto de Pareja. Haz clic para mover a Personal' : 'Gasto de Pareja'}" data-id="${transaction.id}">👥 Pareja</button>`;
 
         row.innerHTML = `
             <td>${formatDate(transaction.date)}</td>
@@ -64,7 +67,12 @@ export function renderTable(transactions, onDeleteCallback, currentUserId, onTog
             <td>${transaction.payment}</td>
             <td class="${typeClass}">${formatCurrency(transaction.amount)}</td>
             <td>
-                ${isOwner ? `<button class="delete-btn" data-id="${transaction.id}" title="Eliminar movimiento">🗑️</button>` : ""}
+                ${canManage ? `
+                    <div style="display: flex; gap: 6px; align-items: center; justify-content: center;">
+                        <button type="button" class="edit-btn" data-id="${transaction.id}" title="Editar movimiento">✏️</button>
+                        <button type="button" class="delete-btn" data-id="${transaction.id}" title="Eliminar movimiento">🗑️</button>
+                    </div>
+                ` : ""}
             </td>
         `;
 
@@ -73,7 +81,12 @@ export function renderTable(transactions, onDeleteCallback, currentUserId, onTog
             deleteBtn.addEventListener("click", () => onDeleteCallback(transaction.id));
         }
 
-        if (isOwner && onToggleScopeCallback) {
+        const editBtn = row.querySelector(".edit-btn");
+        if (editBtn && onEditCallback) {
+            editBtn.addEventListener("click", () => onEditCallback(transaction.id));
+        }
+
+        if (canManage && onToggleScopeCallback) {
             const scopeBtn = row.querySelector(".scope-badge");
             if (scopeBtn) {
                 scopeBtn.addEventListener("click", () => onToggleScopeCallback(transaction.id, isPersonal));

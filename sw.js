@@ -1,10 +1,11 @@
-const CACHE_NAME = 'finanzas-aussie-v7';
+const CACHE_NAME = 'finanzas-aussie-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
   './js/main.js',
   './js/config.js',
+  './js/data/categories.js',
   './js/modules/auth.js',
   './js/modules/excel.js',
   './js/modules/summary.js',

@@ -399,12 +399,42 @@ button {
   background: #15803d;
 }
 
+.edit-btn {
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid #bfdbfe;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.edit-btn:hover {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+  transform: scale(1.08);
+}
+
 .delete-btn {
   background: #fee2e2;
-
   color: #dc2626;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid #fecaca;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
 
-  padding: 7px 10px;
+.delete-btn:hover {
+  background: #fecdd3;
+  color: #b91c1c;
+  border-color: #fca5a5;
+  transform: scale(1.08);
 }
 
 
@@ -1000,10 +1030,27 @@ body.dark-mode .tab-btn.active {
   box-shadow: 0 3px 12px rgba(124, 58, 237, 0.4) !important;
 }
 
-/* Delete button en dark */
+/* Edit & Delete button en dark */
+body.dark-mode .edit-btn {
+  background: rgba(37, 99, 235, 0.18) !important;
+  color: #60a5fa !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+body.dark-mode .edit-btn:hover {
+  background: rgba(37, 99, 235, 0.3) !important;
+  border-color: rgba(59, 130, 246, 0.6) !important;
+}
+
 body.dark-mode .delete-btn {
   background: rgba(220, 38, 38, 0.15) !important;
   color: #f87171 !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+body.dark-mode .delete-btn:hover {
+  background: rgba(220, 38, 38, 0.28) !important;
+  border-color: rgba(239, 68, 68, 0.6) !important;
 }
 
 /* Progress bars en dark */

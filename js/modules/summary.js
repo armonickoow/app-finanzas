@@ -2,9 +2,16 @@ export function getCurrency() {
     return localStorage.getItem("app_currency") || "CLP";
 }
 
-export function getExchangeRate() {
-    const stored = Number(localStorage.getItem("app_exchange_rate_aud"));
-    return stored > 0 ? stored : 670;
+export function getExchangeRate(curr = null) {
+    const target = curr || getCurrency();
+    if (target === "AUD") {
+        const stored = Number(localStorage.getItem("app_exchange_rate_aud"));
+        return stored > 0 ? stored : 670;
+    } else if (target === "USD") {
+        const stored = Number(localStorage.getItem("app_exchange_rate_usd"));
+        return stored > 0 ? stored : 950;
+    }
+    return 1;
 }
 
 export function formatCurrency(value) {
@@ -13,9 +20,11 @@ export function formatCurrency(value) {
     const rate = getExchangeRate();
     
     if (currency === "AUD") {
-        // Convertir monto base de CLP a AUD
         const converted = number / rate;
         return "$" + converted.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } else if (currency === "USD") {
+        const converted = number / rate;
+        return "$" + converted.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     } else {
         // Peso chileno sin decimales
         return "$" + Math.round(number).toLocaleString("es-CL");
@@ -94,12 +103,13 @@ export function renderCategorySummary(transactions) {
   const entries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
   const currency = getCurrency();
   const rate = getExchangeRate();
-  const values = entries.map(e => currency === "AUD" ? Number((e[1] / rate).toFixed(2)) : e[1]);
+  const isDecimal = currency === "AUD" || currency === "USD";
+  const values = entries.map(e => isDecimal ? Number((e[1] / rate).toFixed(2)) : e[1]);
   const labels = entries.map(e => e[0]);
   const max = values.length ? Math.max(...values) : 1;
 
   entries.forEach(([categoryName, total]) => {
-      const displayTotal = currency === "AUD" ? total / rate : total;
+      const displayTotal = isDecimal ? total / rate : total;
       const percentage = (displayTotal / max) * 100;
       const element = document.createElement("div");
       element.className = "category-item";
@@ -168,7 +178,10 @@ function renderChart(labels, data) {
                     callbacks: {
                         label: function(context) {
                             const val = context.raw || 0;
-                            return ` ${context.label}: $${val.toLocaleString(currency === 'AUD' ? 'en-AU' : 'es-CL', { minimumFractionDigits: currency === 'AUD' ? 2 : 0, maximumFractionDigits: currency === 'AUD' ? 2 : 0 })}`;
+                            const isDecimal = currency === 'AUD' || currency === 'USD';
+                            const locale = currency === 'AUD' ? 'en-AU' : (currency === 'USD' ? 'en-US' : 'es-CL');
+                            const dec = isDecimal ? 2 : 0;
+                            return ` ${context.label}: $${val.toLocaleString(locale, { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
                         }
                     }
                 }

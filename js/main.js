@@ -4,6 +4,7 @@ import {
     fetchMovimientos, 
     insertMovimiento, 
     deleteMovimiento, 
+    updateMovimiento,
     updateMovimientoAmbito, 
     bulkUpdateMovimientosAmbito, 
     MI_PERFIL 
@@ -38,8 +39,29 @@ const profileName = document.getElementById("profileName");
 const profileHogarId = document.getElementById("profileHogarId");
 const profileShareSavings = document.getElementById("profileShareSavings");
 const profileCurrency = document.getElementById("profileCurrency");
-const profileExchangeRate = document.getElementById("profileExchangeRate");
-const btnFetchExchangeRate = document.getElementById("btnFetchExchangeRate");
+const profileExchangeRateAud = document.getElementById("profileExchangeRateAud");
+const profileExchangeRateUsd = document.getElementById("profileExchangeRateUsd");
+const btnFetchExchangeRateAud = document.getElementById("btnFetchExchangeRateAud");
+const btnFetchExchangeRateUsd = document.getElementById("btnFetchExchangeRateUsd");
+
+// Elementos Modal Edición
+const editModal = document.getElementById("editModal");
+const editForm = document.getElementById("editForm");
+const closeEditModalX = document.getElementById("closeEditModalX");
+const closeEditModalBtn = document.getElementById("closeEditModalBtn");
+const editTxId = document.getElementById("editTxId");
+const editType = document.getElementById("editType");
+const editDate = document.getElementById("editDate");
+const editCategory = document.getElementById("editCategory");
+const editSubcategory = document.getElementById("editSubcategory");
+const editDescription = document.getElementById("editDescription");
+const editPayment = document.getElementById("editPayment");
+const editAmount = document.getElementById("editAmount");
+const editAmountLabel = document.getElementById("editAmountLabel");
+const editAmountConversionPreview = document.getElementById("editAmountConversionPreview");
+const editScopeValue = document.getElementById("editScopeValue");
+const editScopePersonal = document.getElementById("editScopePersonal");
+const editScopePareja = document.getElementById("editScopePareja");
 
 // Elementos Formulario Principal
 const form = document.getElementById("financeForm");
@@ -72,13 +94,13 @@ if (category) category.addEventListener("change", updateSubcategories);
 if (filterType) {
     filterType.addEventListener("change", () => {
         const visible = filtrarMovimientos(transactions, currentUser);
-        renderTable(visible, handleDeleteTransaction, currentUser ? currentUser.id : null);
+        renderTable(visible, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
     });
 }
 if (filterCategory) {
     filterCategory.addEventListener("change", () => {
         const visible = filtrarMovimientos(transactions, currentUser);
-        renderTable(visible, handleDeleteTransaction, currentUser ? currentUser.id : null);
+        renderTable(visible, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
     });
 }
 if (exportBtn) exportBtn.addEventListener("click", () => exportToExcel(transactions, currentUser));
@@ -86,6 +108,9 @@ if (exportBtn) exportBtn.addEventListener("click", () => exportToExcel(transacti
 export function updateAmountLabels() {
     const currency = getCurrency();
     const rate = getExchangeRate();
+    const audRate = getExchangeRate("AUD");
+    const usdRate = getExchangeRate("USD");
+
     if (amountInputLabel) {
         amountInputLabel.textContent = `Monto ($ ${currency})`;
     }
@@ -102,10 +127,16 @@ export function updateAmountLabels() {
         }
         if (currency === "AUD") {
             const inClp = Math.round(val * rate);
-            amountConversionPreview.textContent = `≈ $${inClp.toLocaleString("es-CL")} CLP (Tasa: 1 AUD = $${rate} CLP)`;
+            const inUsd = ((val * rate) / usdRate).toFixed(2);
+            amountConversionPreview.textContent = `≈ $${inClp.toLocaleString("es-CL")} CLP | $${Number(inUsd).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`;
+        } else if (currency === "USD") {
+            const inClp = Math.round(val * rate);
+            const inAud = ((val * rate) / audRate).toFixed(2);
+            amountConversionPreview.textContent = `≈ $${inClp.toLocaleString("es-CL")} CLP | $${Number(inAud).toLocaleString("en-AU", { minimumFractionDigits: 2 })} AUD`;
         } else {
-            const inAud = (val / rate).toFixed(2);
-            amountConversionPreview.textContent = `≈ $${Number(inAud).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AUD (Tasa: 1 AUD = $${rate} CLP)`;
+            const inAud = (val / audRate).toFixed(2);
+            const inUsd = (val / usdRate).toFixed(2);
+            amountConversionPreview.textContent = `≈ $${Number(inAud).toLocaleString("en-AU", { minimumFractionDigits: 2 })} AUD | $${Number(inUsd).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`;
         }
     }
 }
@@ -229,17 +260,20 @@ function renderApp() {
     const visibleTransactions = filtrarMovimientos(transactions, currentUser);
     updateSummaryCards(visibleTransactions);
     populateCategoryFilter(visibleTransactions);
-    renderTable(visibleTransactions, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope);
+    renderTable(visibleTransactions, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
     renderCategorySummary(visibleTransactions);
 }
 
 async function handleToggleScope(id, currentIsPersonal) {
     try {
         const newEsPrivado = !currentIsPersonal;
-        await updateMovimientoAmbito(id, newEsPrivado);
+        const updated = await updateMovimientoAmbito(id, newEsPrivado);
         const item = transactions.find(t => t.id === id);
         if (item) {
             item.es_privado = newEsPrivado;
+            if (updated && updated.user_id) {
+                item.user_id = updated.user_id;
+            }
         }
         renderApp();
     } catch (err) {
@@ -266,8 +300,9 @@ if (form) {
 
         const isPersonal = movementScope ? movementScope.value === "personal" : (getVistaActual() === "mis_gastos");
         const rawAmount = Number(amount.value);
+        const currency = getCurrency();
         const rate = getExchangeRate();
-        const baseAmount = getCurrency() === "AUD" ? Math.round(rawAmount * rate) : Math.round(rawAmount);
+        const baseAmount = (currency === "AUD" || currency === "USD") ? Math.round(rawAmount * rate) : Math.round(rawAmount);
 
         const newTransaction = {
             type: type.value,
@@ -385,8 +420,9 @@ if (savingsTransferForm) {
 
         if (!rawMonto || rawMonto <= 0 || !desc || !fecha) return;
 
+        const currency = getCurrency();
         const rate = getExchangeRate();
-        const baseMonto = getCurrency() === "AUD" ? Math.round(rawMonto * rate) : Math.round(rawMonto);
+        const baseMonto = (currency === "AUD" || currency === "USD") ? Math.round(rawMonto * rate) : Math.round(rawMonto);
         const tipoMovimiento = mode === "withdraw" ? "retiro_ahorro" : "deposito_ahorro";
 
         try {
@@ -434,8 +470,11 @@ if (settingsBtn && settingsModal) {
         if (profileCurrency) {
             profileCurrency.value = localStorage.getItem("app_currency") || "CLP";
         }
-        if (profileExchangeRate) {
-            profileExchangeRate.value = localStorage.getItem("app_exchange_rate_aud") || "670";
+        if (profileExchangeRateAud) {
+            profileExchangeRateAud.value = localStorage.getItem("app_exchange_rate_aud") || "670";
+        }
+        if (profileExchangeRateUsd) {
+            profileExchangeRateUsd.value = localStorage.getItem("app_exchange_rate_usd") || "950";
         }
         settingsModal.style.display = "flex";
     });
@@ -451,25 +490,48 @@ if (settingsBtn && settingsModal) {
         if (e.target === settingsModal) closeSettings();
     });
 
-    if (btnFetchExchangeRate) {
-        btnFetchExchangeRate.addEventListener("click", async () => {
-            btnFetchExchangeRate.disabled = true;
-            btnFetchExchangeRate.textContent = "Consultando...";
+    if (btnFetchExchangeRateAud) {
+        btnFetchExchangeRateAud.addEventListener("click", async () => {
+            btnFetchExchangeRateAud.disabled = true;
+            btnFetchExchangeRateAud.textContent = "Consultando...";
             try {
                 const res = await fetch("https://open.er-api.com/v6/latest/AUD");
                 const data = await res.json();
                 if (data?.rates?.CLP) {
                     const liveRate = Math.round(data.rates.CLP);
-                    if (profileExchangeRate) profileExchangeRate.value = liveRate;
-                    alert(`Tasa actual de mercado obtenida: 1 AUD = $${liveRate} CLP`);
+                    if (profileExchangeRateAud) profileExchangeRateAud.value = liveRate;
+                    alert(`Tasa AUD obtenida: 1 AUD = $${liveRate} CLP`);
                 } else {
                     alert("No se pudo obtener la tasa en vivo. Puedes ingresar el valor manualmente.");
                 }
             } catch (err) {
                 alert("No se pudo conectar al servidor de divisas. Puedes ingresar el valor manualmente.");
             } finally {
-                btnFetchExchangeRate.disabled = false;
-                btnFetchExchangeRate.textContent = "🔄 En vivo";
+                btnFetchExchangeRateAud.disabled = false;
+                btnFetchExchangeRateAud.textContent = "🔄 En vivo";
+            }
+        });
+    }
+
+    if (btnFetchExchangeRateUsd) {
+        btnFetchExchangeRateUsd.addEventListener("click", async () => {
+            btnFetchExchangeRateUsd.disabled = true;
+            btnFetchExchangeRateUsd.textContent = "Consultando...";
+            try {
+                const res = await fetch("https://open.er-api.com/v6/latest/USD");
+                const data = await res.json();
+                if (data?.rates?.CLP) {
+                    const liveRate = Math.round(data.rates.CLP);
+                    if (profileExchangeRateUsd) profileExchangeRateUsd.value = liveRate;
+                    alert(`Tasa USD obtenida: 1 USD = $${liveRate} CLP`);
+                } else {
+                    alert("No se pudo obtener la tasa en vivo. Puedes ingresar el valor manualmente.");
+                }
+            } catch (err) {
+                alert("No se pudo conectar al servidor de divisas. Puedes ingresar el valor manualmente.");
+            } finally {
+                btnFetchExchangeRateUsd.disabled = false;
+                btnFetchExchangeRateUsd.textContent = "🔄 En vivo";
             }
         });
     }
@@ -485,10 +547,12 @@ if (settingsBtn && settingsModal) {
         const newHogar = profileHogarId.value.trim() || null;
         const newShare = profileShareSavings.checked;
         const newCurrency = profileCurrency.value;
-        const newRate = Number(profileExchangeRate?.value) || 670;
+        const newRateAud = Number(profileExchangeRateAud?.value) || 670;
+        const newRateUsd = Number(profileExchangeRateUsd?.value) || 950;
 
         localStorage.setItem("app_currency", newCurrency);
-        localStorage.setItem("app_exchange_rate_aud", newRate.toString());
+        localStorage.setItem("app_exchange_rate_aud", newRateAud.toString());
+        localStorage.setItem("app_exchange_rate_usd", newRateUsd.toString());
         updateAmountLabels();
 
         const { error } = await supabaseClient
@@ -516,6 +580,191 @@ if (settingsBtn && settingsModal) {
         
         btn.textContent = "Guardar Cambios";
         btn.disabled = false;
+    });
+}
+
+// ─── MODAL DE EDICIÓN DE MOVIMIENTOS ────────────────────────────────────────
+function updateEditSubcategories(cat, selectedSub = "") {
+    if (!editSubcategory) return;
+    editSubcategory.innerHTML = `<option value="">Seleccionar</option>`;
+    const options = subcategories[cat] || [];
+    options.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item;
+        option.textContent = item;
+        editSubcategory.appendChild(option);
+    });
+    if (selectedSub && !options.includes(selectedSub)) {
+        const customOpt = document.createElement("option");
+        customOpt.value = selectedSub;
+        customOpt.textContent = selectedSub;
+        editSubcategory.appendChild(customOpt);
+    }
+    editSubcategory.value = selectedSub || "";
+}
+
+function updateEditAmountPreview() {
+    if (!editAmount || !editAmountConversionPreview) return;
+    const val = Number(editAmount.value);
+    if (!val || val <= 0) {
+        editAmountConversionPreview.textContent = "";
+        return;
+    }
+    const currency = getCurrency();
+    const rate = getExchangeRate();
+    const audRate = getExchangeRate("AUD");
+    const usdRate = getExchangeRate("USD");
+
+    if (currency === "AUD") {
+        const inClp = Math.round(val * rate);
+        const inUsd = ((val * rate) / usdRate).toFixed(2);
+        editAmountConversionPreview.textContent = `≈ $${inClp.toLocaleString("es-CL")} CLP | $${Number(inUsd).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`;
+    } else if (currency === "USD") {
+        const inClp = Math.round(val * rate);
+        const inAud = ((val * rate) / audRate).toFixed(2);
+        editAmountConversionPreview.textContent = `≈ $${inClp.toLocaleString("es-CL")} CLP | $${Number(inAud).toLocaleString("en-AU", { minimumFractionDigits: 2 })} AUD`;
+    } else {
+        const inAud = (val / audRate).toFixed(2);
+        const inUsd = (val / usdRate).toFixed(2);
+        editAmountConversionPreview.textContent = `≈ $${Number(inAud).toLocaleString("en-AU", { minimumFractionDigits: 2 })} AUD | $${Number(inUsd).toLocaleString("en-US", { minimumFractionDigits: 2 })} USD`;
+    }
+}
+
+function handleOpenEditModal(id) {
+    const tx = transactions.find(t => t.id === id);
+    if (!tx || !editModal) return;
+
+    if (editTxId) editTxId.value = tx.id;
+    if (editType) editType.value = tx.type || "egreso";
+    if (editDate) editDate.value = tx.date || "";
+    
+    // Categoría
+    if (editCategory) {
+        let opt = editCategory.querySelector(`option[value="${tx.category}"]`);
+        if (!opt && tx.category) {
+            opt = document.createElement("option");
+            opt.value = tx.category;
+            opt.textContent = tx.category;
+            editCategory.appendChild(opt);
+        }
+        editCategory.value = tx.category || "Otros";
+    }
+
+    updateEditSubcategories(tx.category, tx.subcategory);
+
+    if (editDescription) editDescription.value = tx.description || "";
+    if (editPayment) editPayment.value = tx.payment || "Efectivo";
+
+    // Ámbito
+    const isPersonal = tx.es_privado === true;
+    if (editScopeValue) editScopeValue.value = isPersonal ? "personal" : "pareja";
+    if (editScopePersonal && editScopePareja) {
+        if (isPersonal) {
+            editScopePersonal.classList.add("active");
+            editScopePareja.classList.remove("active");
+        } else {
+            editScopePareja.classList.add("active");
+            editScopePersonal.classList.remove("active");
+        }
+    }
+
+    // Monto según moneda de visualización
+    const currency = getCurrency();
+    const rate = getExchangeRate();
+    if (editAmountLabel) editAmountLabel.textContent = `Monto ($ ${currency}):`;
+    if (editAmount) {
+        if (currency === "AUD" || currency === "USD") {
+            editAmount.value = (Number(tx.amount) / rate).toFixed(2);
+        } else {
+            editAmount.value = Math.round(Number(tx.amount));
+        }
+        updateEditAmountPreview();
+    }
+
+    editModal.style.display = "flex";
+}
+
+const closeEditModalFn = () => {
+    if (editModal) editModal.style.display = "none";
+};
+
+if (closeEditModalBtn) closeEditModalBtn.addEventListener("click", closeEditModalFn);
+if (closeEditModalX) closeEditModalX.addEventListener("click", closeEditModalFn);
+if (editModal) {
+    editModal.addEventListener("click", (e) => {
+        if (e.target === editModal) closeEditModalFn();
+    });
+}
+
+if (editScopePersonal && editScopePareja && editScopeValue) {
+    editScopePersonal.addEventListener("click", () => {
+        editScopePersonal.classList.add("active");
+        editScopePareja.classList.remove("active");
+        editScopeValue.value = "personal";
+    });
+    editScopePareja.addEventListener("click", () => {
+        editScopePareja.classList.add("active");
+        editScopePersonal.classList.remove("active");
+        editScopeValue.value = "pareja";
+    });
+}
+
+if (editCategory) {
+    editCategory.addEventListener("change", () => {
+        updateEditSubcategories(editCategory.value);
+    });
+}
+
+if (editAmount) {
+    editAmount.addEventListener("input", updateEditAmountPreview);
+}
+
+if (editForm) {
+    editForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = editTxId ? editTxId.value : null;
+        if (!id) return;
+
+        const btn = editForm.querySelector("button[type='submit']");
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Guardando...";
+        }
+
+        const rawAmount = Number(editAmount.value);
+        const currency = getCurrency();
+        const rate = getExchangeRate();
+        const baseAmount = (currency === "AUD" || currency === "USD") ? Math.round(rawAmount * rate) : Math.round(rawAmount);
+
+        const updatedData = {
+            type: editType.value,
+            date: editDate.value,
+            category: editCategory.value,
+            subcategory: editSubcategory.value || "",
+            description: editDescription.value.trim(),
+            payment: editPayment.value,
+            amount: baseAmount,
+            es_privado: editScopeValue.value === "personal"
+        };
+
+        try {
+            const saved = await updateMovimiento(id, updatedData);
+            if (saved) {
+                const idx = transactions.findIndex(t => t.id === id);
+                if (idx !== -1) {
+                    transactions[idx] = { ...transactions[idx], ...saved };
+                }
+                renderApp();
+                closeEditModalFn();
+            }
+        } catch (err) {
+            alert(err.message || "Error al actualizar el movimiento.");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = "Guardar Cambios";
+            }
+        }
     });
 }
 

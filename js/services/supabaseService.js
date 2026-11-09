@@ -131,32 +131,123 @@ export async function deleteMovimiento(id) {
     const user = await getCurrentUser();
     if (!user) throw new Error("Usuario no autenticado");
 
+    if (!HOGAR_ID) {
+        await fetchHogarId();
+    }
+
+    // Verificar si es propio o si es un gasto de pareja del mismo hogar
+    const { data: existing, error: fetchErr } = await supabaseClient
+        .from("movimientos")
+        .select("id, user_id, hogar_id, es_privado")
+        .eq("id", id)
+        .single();
+
+    if (fetchErr || !existing) {
+        throw new Error("No se encontró el movimiento a eliminar.");
+    }
+
+    const esPropio = existing.user_id === user.id;
+    const esDeParejaEnHogar = (existing.es_privado === false) && (!HOGAR_ID || existing.hogar_id === HOGAR_ID);
+
+    if (!esPropio && !esDeParejaEnHogar) {
+        throw new Error("No tienes permisos para eliminar este movimiento.");
+    }
+
     const { data, error } = await supabaseClient
         .from("movimientos")
         .delete()
         .eq("id", id)
-        .eq("user_id", user.id)
         .select();
 
     if (error) {
         console.error("Error eliminando movimiento:", error);
         throw error;
     }
-    if (!data || data.length === 0) {
-        throw new Error("No se pudo eliminar el movimiento. Verifica que seas el creador del registro.");
-    }
     return true;
+}
+
+export async function updateMovimiento(id, updatedData) {
+    const user = await getCurrentUser();
+    if (!user) throw new Error("Usuario no autenticado");
+
+    if (!HOGAR_ID) {
+        await fetchHogarId();
+    }
+
+    // Verificar si es propio o si es un gasto de pareja del mismo hogar
+    const { data: existing, error: fetchErr } = await supabaseClient
+        .from("movimientos")
+        .select("id, user_id, hogar_id, es_privado")
+        .eq("id", id)
+        .single();
+
+    if (fetchErr || !existing) {
+        throw new Error("No se encontró el movimiento a editar.");
+    }
+
+    const esPropio = existing.user_id === user.id;
+    const esDeParejaEnHogar = (existing.es_privado === false) && (!HOGAR_ID || existing.hogar_id === HOGAR_ID);
+
+    if (!esPropio && !esDeParejaEnHogar) {
+        throw new Error("No tienes permisos para editar este movimiento.");
+    }
+
+    const payload = { ...updatedData };
+    // Si lo convierte a privado/personal y no era el creador original, asignarle la autoría al usuario actual
+    if (payload.es_privado === true && !esPropio) {
+        payload.user_id = user.id;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("movimientos")
+        .update(payload)
+        .eq("id", id)
+        .select();
+
+    if (error) {
+        console.error("Error actualizando movimiento:", error);
+        throw error;
+    }
+    if (!data || data.length === 0) {
+        throw new Error("No se pudo actualizar el movimiento.");
+    }
+    return data[0];
 }
 
 export async function updateMovimientoAmbito(id, esPrivado) {
     const user = await getCurrentUser();
     if (!user) throw new Error("Usuario no autenticado");
 
+    if (!HOGAR_ID) {
+        await fetchHogarId();
+    }
+
+    const { data: existing, error: fetchErr } = await supabaseClient
+        .from("movimientos")
+        .select("id, user_id, hogar_id, es_privado")
+        .eq("id", id)
+        .single();
+
+    if (fetchErr || !existing) {
+        throw new Error("No se encontró el movimiento.");
+    }
+
+    const esPropio = existing.user_id === user.id;
+    const esDeParejaEnHogar = (existing.es_privado === false) && (!HOGAR_ID || existing.hogar_id === HOGAR_ID);
+
+    if (!esPropio && !esDeParejaEnHogar) {
+        throw new Error("No tienes permisos para cambiar el ámbito de este movimiento.");
+    }
+
+    const updatePayload = { es_privado: esPrivado };
+    if (esPrivado && !esPropio) {
+        updatePayload.user_id = user.id;
+    }
+
     const { data, error } = await supabaseClient
         .from("movimientos")
-        .update({ es_privado: esPrivado })
+        .update(updatePayload)
         .eq("id", id)
-        .eq("user_id", user.id)
         .select();
 
     if (error) {
