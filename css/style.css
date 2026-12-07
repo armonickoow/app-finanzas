@@ -4,14 +4,68 @@
   padding: 0;
 }
 
-/* ── TIPOGRAFÍA Y FONDO BASE: MODO SLATE/COOL ───────── */
+/* ── TIPOGRAFÍA Y FONDO BASE: ESTÉTICO & MINIMALISTA ─── */
 body {
-  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
-  background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 55%, #e2e8f0 100%);
-  background-attachment: fixed;
-  color: #1e293b;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f6f9fb;
+  color: #0f172a;
   min-height: 100vh;
-  transition: background 0.4s ease, color 0.4s ease;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Fondo vivo con aurora ambiental sutil */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 40% at 15% 15%, rgba(59, 130, 246, 0.11), transparent 70%),
+    radial-gradient(42% 38% at 85% 20%, rgba(16, 185, 129, 0.11), transparent 70%),
+    radial-gradient(40% 40% at 50% 90%, rgba(99, 102, 241, 0.08), transparent 70%);
+  filter: blur(24px);
+  animation: ambientAurora 22s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Micro-grilla arquitectónica sutil para dar profundidad al fondo */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+}
+
+@keyframes ambientAurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-2%, 2%, 0) scale(1.02);
+    opacity: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
 }
 
 /* ==========================================
@@ -194,14 +248,14 @@ body {
     background: #fee2e2;
 }
 
-body.dark-mode .nav-divider { background: rgba(255,255,255,0.1); }
+body.dark-mode .nav-divider { background: rgba(16, 185, 129, 0.18); }
 body.dark-mode .user-widget {
-    background: rgba(109, 40, 217, 0.15);
-    border-color: rgba(167, 139, 250, 0.3);
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
 }
-body.dark-mode .user-avatar { background: rgba(139, 92, 246, 0.3); }
-body.dark-mode .user-greeting { color: #e9d5ff; }
-body.dark-mode .btn-icon:hover { background: rgba(167, 139, 250, 0.2); }
+body.dark-mode .user-avatar { background: rgba(16, 185, 129, 0.25); }
+body.dark-mode .user-greeting { color: #d1fae5; }
+body.dark-mode .btn-icon:hover { background: rgba(16, 185, 129, 0.2); }
 body.dark-mode .btn-logout-icon:hover { background: rgba(239, 68, 68, 0.3); }
 
 main {
@@ -608,13 +662,15 @@ tr:hover td {
 
 /* Adaptación para MODO OSCURO */
 body.dark-mode .btn-primary {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #022c22;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.32);
 }
 
 body.dark-mode .btn-primary:hover {
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    box-shadow: 0 6px 18px rgba(59, 130, 246, 0.45);
+    background: linear-gradient(135deg, #34d399, #10b981);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.48);
 }
 /* ==========================================
   ESTILOS NAVBAR Y MENÚ HAMBURGUESA
@@ -714,31 +770,31 @@ body.dark-mode .btn-primary:hover {
 
 /* Adaptación para MODO OSCURO */
 body.dark-mode .custom-checkbox {
-    color: #cbd5e1;
+    color: #d1fae5;
 }
 
 body.dark-mode .custom-checkbox:hover {
-    color: #60a5fa;
+    color: #34d399;
 }
 
 body.dark-mode .custom-checkbox .checkmark {
-    background-color: #0f172a;
-    border-color: #475569;
+    background-color: #070d0a;
+    border-color: rgba(16, 185, 129, 0.45);
 }
 
 body.dark-mode .custom-checkbox:hover input ~ .checkmark {
-    border-color: #60a5fa;
-    background-color: #1e293b;
+    border-color: #34d399;
+    background-color: #0e1a14;
 }
 
 body.dark-mode .custom-checkbox input:checked ~ .checkmark {
-    background-color: #3b82f6;
-    border-color: #3b82f6;
-    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    background-color: #10b981;
+    border-color: #10b981;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.45);
 }
 
 body.dark-mode .hamburger-btn {
-  color: #f8fafc;
+  color: #ecfdf5;
 }
 
 /* Contenedor principal de la barra de pestañas */
@@ -867,13 +923,13 @@ body.dark-mode .hamburger-btn {
 
   /* Estilo del menú desplegable en modo oscuro */
   body.dark-mode .navbar-actions {
-      background-color: #1e293b !important;
-      border-bottom-color: #334155 !important;
+      background-color: #09120e !important;
+      border-bottom-color: rgba(16, 185, 129, 0.25) !important;
   }
 }
 
 /* ==========================================
-  MANDO Y ESTILOS MODO OSCURO (UI MEJORADA)
+  MANDO Y ESTILOS MODO OSCURO (NEGRO & VERDE)
    ========================================== */
 
 /* Transición suave al cambiar de tema */
@@ -881,63 +937,77 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* ── DARK MODE: tema morado-profundo ──────────────────── */
+/* ── DARK MODE: tema negro-obsidiana y verde esmeralda ── */
 body.dark-mode {
-  background: linear-gradient(145deg, #0f0c29 0%, #1a0533 55%, #12002a 100%);
-  background-attachment: fixed;
+  background: #040706;
   color: #e2e8f0;
+}
+
+body.dark-mode::before {
+  background:
+    radial-gradient(48% 42% at 14% 12%, rgba(16, 185, 129, 0.24), transparent 68%),
+    radial-gradient(44% 40% at 86% 18%, rgba(5, 150, 105, 0.20), transparent 70%),
+    radial-gradient(46% 38% at 52% 88%, rgba(34, 197, 94, 0.14), transparent 72%),
+    radial-gradient(30% 30% at 72% 62%, rgba(16, 185, 129, 0.10), transparent 70%);
+  filter: blur(36px);
+}
+
+body.dark-mode::after {
+  background-image: radial-gradient(rgba(52, 211, 153, 0.16) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 /* Navbar en dark */
 body.dark-mode .navbar {
-  background: rgba(26, 5, 51, 0.95) !important;
-  border-bottom: 1px solid rgba(167, 139, 250, 0.2) !important;
+  background: rgba(7, 13, 10, 0.95) !important;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.22) !important;
   backdrop-filter: blur(10px);
-  box-shadow: 0 2px 20px rgba(124, 58, 237, 0.15) !important;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.55) !important;
 }
 
-body.dark-mode .navbar-brand h1 { color: #e9d5ff; }
-body.dark-mode .navbar-brand p  { color: #a78bfa; }
+body.dark-mode .navbar-brand h1 { color: #ecfdf5; }
+body.dark-mode .navbar-brand p  { color: #34d399; }
 
 /* Login screen */
 body.dark-mode #loginScreen {
-  background: rgba(30, 10, 60, 0.95) !important;
-  border: 1px solid rgba(167, 139, 250, 0.25) !important;
-  box-shadow: 0 20px 60px rgba(124, 58, 237, 0.25) !important;
-  color: #f1f5f9 !important;
+  background: rgba(10, 18, 14, 0.96) !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65) !important;
+  color: #ecfdf5 !important;
 }
 
 /* Cards del dashboard */
 body.dark-mode .card {
-  background: rgba(30, 10, 60, 0.7) !important;
-  border: 1px solid rgba(167, 139, 250, 0.15) !important;
-  box-shadow: 0 4px 24px rgba(124, 58, 237, 0.15) !important;
-  color: #f1f5f9 !important;
+  background: rgba(12, 20, 16, 0.85) !important;
+  border: 1px solid rgba(16, 185, 129, 0.16) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
+  color: #ecfdf5 !important;
   backdrop-filter: blur(8px);
 }
 
-body.dark-mode .income  { border-left-color: #4ade80 !important; background: linear-gradient(135deg, rgba(20, 40, 20, 0.7) 0%, rgba(30, 10, 60, 0.7) 100%) !important; }
-body.dark-mode .expense { border-left-color: #f87171 !important; background: linear-gradient(135deg, rgba(40, 10, 10, 0.7) 0%, rgba(30, 10, 60, 0.7) 100%) !important; }
-body.dark-mode .balance { border-left-color: #60a5fa !important; background: linear-gradient(135deg, rgba(10, 20, 50, 0.7) 0%, rgba(30, 10, 60, 0.7) 100%) !important; }
-body.dark-mode .savings { border-left-color: #c084fc !important; background: linear-gradient(135deg, rgba(50, 10, 80, 0.7) 0%, rgba(30, 10, 60, 0.7) 100%) !important; }
+body.dark-mode .income  { border-left-color: #22c55e !important; background: linear-gradient(135deg, rgba(16, 52, 32, 0.72) 0%, rgba(10, 17, 13, 0.9) 100%) !important; }
+body.dark-mode .expense { border-left-color: #f87171 !important; background: linear-gradient(135deg, rgba(48, 16, 18, 0.68) 0%, rgba(10, 17, 13, 0.9) 100%) !important; }
+body.dark-mode .balance { border-left-color: #10b981 !important; background: linear-gradient(135deg, rgba(12, 42, 34, 0.72) 0%, rgba(10, 17, 13, 0.9) 100%) !important; }
+body.dark-mode .savings { border-left-color: #34d399 !important; background: linear-gradient(135deg, rgba(12, 46, 32, 0.75) 0%, rgba(10, 17, 13, 0.9) 100%) !important; }
 
-body.dark-mode .card span  { color: #a78bfa !important; }
+body.dark-mode .card span  { color: #6ee7b7 !important; }
 body.dark-mode .income  strong { color: #4ade80 !important; }
 body.dark-mode .expense strong { color: #f87171 !important; }
-body.dark-mode .balance strong { color: #60a5fa !important; }
-body.dark-mode .savings strong { color: #c084fc !important; }
+body.dark-mode .balance strong { color: #34d399 !important; }
+body.dark-mode .savings strong { color: #6ee7b7 !important; }
+body.dark-mode .saving-text { color: #34d399 !important; }
 
 /* Paneles generales */
 body.dark-mode .panel,
 body.dark-mode section {
-  background: rgba(26, 5, 51, 0.65) !important;
-  border: 1px solid rgba(167, 139, 250, 0.12) !important;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.3) !important;
+  background: rgba(11, 18, 15, 0.84) !important;
+  border: 1px solid rgba(16, 185, 129, 0.16) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
   backdrop-filter: blur(8px);
-  color: #f1f5f9 !important;
+  color: #ecfdf5 !important;
 }
 
-body.dark-mode .panel h2 { color: #e9d5ff !important; }
+body.dark-mode .panel h2 { color: #ecfdf5 !important; }
 
 /* Formulario en dark: evitar doble fondo */
 body.dark-mode form {
@@ -950,54 +1020,52 @@ body.dark-mode form {
 body.dark-mode table { border-collapse: collapse; background: transparent !important; }
 
 body.dark-mode th {
-  background: rgba(109, 40, 217, 0.2) !important;
-  color: #c4b5fd !important;
-  border-bottom: 2px solid rgba(167, 139, 250, 0.25) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #6ee7b7 !important;
+  border-bottom: 2px solid rgba(16, 185, 129, 0.28) !important;
   text-transform: uppercase;
   font-size: 12px;
   letter-spacing: 0.05em;
 }
 
 body.dark-mode td {
-  border-bottom: 1px solid rgba(167, 139, 250, 0.1) !important;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.1) !important;
   color: #e2e8f0 !important;
 }
 
 body.dark-mode tr:hover td {
-  background: rgba(109, 40, 217, 0.08) !important;
+  background: rgba(16, 185, 129, 0.07) !important;
 }
 
 /* Inputs y selects */
 body.dark-mode input,
 body.dark-mode select,
 body.dark-mode textarea {
-  background: rgba(15, 5, 35, 0.8) !important;
-  color: #f1f5f9 !important;
-  border: 1px solid rgba(167, 139, 250, 0.3) !important;
+  background: #070d0a !important;
+  color: #ecfdf5 !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
 }
 
 body.dark-mode input:focus,
 body.dark-mode select:focus {
-  border-color: #a78bfa !important;
+  border-color: #10b981 !important;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2) !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22) !important;
 }
 
 /* Labels y textos */
-body.dark-mode label { color: #c4b5fd !important; }
+body.dark-mode label { color: #6ee7b7 !important; }
 body.dark-mode p     { color: #cbd5e1 !important; }
 body.dark-mode small { color: #94a3b8 !important; }
 
-
-
 body.dark-mode .theme-toggle-btn {
-  background: rgba(109, 40, 217, 0.3);
-  border-color: rgba(167, 139, 250, 0.4);
-  color: #e9d5ff;
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
 }
 
 body.dark-mode .theme-toggle-btn:hover {
-  background: rgba(109, 40, 217, 0.5);
+  background: rgba(16, 185, 129, 0.32);
 }
 
 /* Botones de navbar en dark */
@@ -1007,39 +1075,39 @@ body.dark-mode .btn-logout {
 }
 
 body.dark-mode .btn-export {
-  background: linear-gradient(135deg, #059669, #047857);
-  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.3);
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
 }
 
 /* Tabs en dark */
 body.dark-mode .tab-btn {
-  background: rgba(30, 10, 60, 0.6) !important;
-  border-color: rgba(167, 139, 250, 0.2) !important;
-  color: #c4b5fd !important;
+  background: rgba(11, 19, 15, 0.8) !important;
+  border-color: rgba(16, 185, 129, 0.22) !important;
+  color: #a7f3d0 !important;
 }
 
 body.dark-mode .tab-btn:hover {
-  background: rgba(109, 40, 217, 0.25) !important;
-  border-color: rgba(167, 139, 250, 0.4) !important;
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
 }
 
 body.dark-mode .tab-btn.active {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  border-color: #7c3aed !important;
-  color: #fff !important;
-  box-shadow: 0 3px 12px rgba(124, 58, 237, 0.4) !important;
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  border-color: #10b981 !important;
+  color: #022c22 !important;
+  box-shadow: 0 3px 14px rgba(16, 185, 129, 0.38) !important;
 }
 
 /* Edit & Delete button en dark */
 body.dark-mode .edit-btn {
-  background: rgba(37, 99, 235, 0.18) !important;
-  color: #60a5fa !important;
-  border-color: rgba(59, 130, 246, 0.35) !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
 }
 
 body.dark-mode .edit-btn:hover {
-  background: rgba(37, 99, 235, 0.3) !important;
-  border-color: rgba(59, 130, 246, 0.6) !important;
+  background: rgba(16, 185, 129, 0.3) !important;
+  border-color: rgba(52, 211, 153, 0.65) !important;
 }
 
 body.dark-mode .delete-btn {
@@ -1055,27 +1123,38 @@ body.dark-mode .delete-btn:hover {
 
 /* Progress bars en dark */
 body.dark-mode .progress {
-  background: rgba(167, 139, 250, 0.12) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
 }
 
 body.dark-mode .progress-bar {
-  background: linear-gradient(90deg, #7c3aed, #a78bfa) !important;
+  background: linear-gradient(90deg, #059669, #34d399) !important;
 }
 
 /* Savings panel en dark mode */
 body.dark-mode .savings-panel {
-  background: linear-gradient(135deg, rgba(30, 10, 60, 0.85) 0%, rgba(50, 10, 80, 0.7) 100%) !important;
-  border-color: rgba(167, 139, 250, 0.3) !important;
-  border-left-color: #a78bfa !important;
-  box-shadow: 0 4px 24px rgba(124, 58, 237, 0.2) !important;
+  background: linear-gradient(135deg, #071912 0%, #0b2419 100%) !important;
+  border-color: rgba(16, 185, 129, 0.32) !important;
+  border-left-color: #10b981 !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
   backdrop-filter: blur(8px);
 }
 
-body.dark-mode .savings-panel h2 { color: #e9d5ff !important; }
-body.dark-mode .savings-amount   { color: #d8b4fe !important; }
-body.dark-mode .savings-subtext  { color: #a78bfa !important; }
-body.dark-mode .savings-badge    { background: #7c3aed !important; }
-body.dark-mode .savings-tag      { background: rgba(109, 40, 217, 0.2) !important; color: #e9d5ff !important; border-color: rgba(167, 139, 250, 0.3) !important; }
+body.dark-mode .savings-panel h2 { color: #ecfdf5 !important; }
+body.dark-mode .savings-amount   { color: #34d399 !important; }
+body.dark-mode .savings-subtext  { color: #a7f3d0 !important; }
+body.dark-mode .savings-badge    { background: #059669 !important; color: #ecfdf5 !important; }
+body.dark-mode .savings-tag      { background: rgba(16, 185, 129, 0.16) !important; color: #6ee7b7 !important; border-color: rgba(16, 185, 129, 0.35) !important; }
+
+body.dark-mode .btn-action-deposit {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  color: #022c22 !important;
+  box-shadow: 0 3px 12px rgba(16, 185, 129, 0.32) !important;
+}
+
+body.dark-mode .btn-action-deposit:hover {
+  background: linear-gradient(135deg, #34d399, #10b981) !important;
+  box-shadow: 0 5px 16px rgba(16, 185, 129, 0.45) !important;
+}
 
 
 
@@ -1204,33 +1283,33 @@ body.dark-mode .savings-tag      { background: rgba(109, 40, 217, 0.2) !importan
     box-shadow: 0 5px 14px rgba(109, 40, 217, 0.4);
 }
 
-/* Dark mode – savings panel */
+/* Dark mode – savings panel (negro y verde) */
 body.dark-mode .savings-panel {
-    background: linear-gradient(135deg, #1e1b4b 0%, #2e1065 100%) !important;
-    border-color: #6d28d9 !important;
-    border-left-color: #a78bfa !important;
+    background: linear-gradient(135deg, #071912 0%, #0b2419 100%) !important;
+    border-color: rgba(16, 185, 129, 0.32) !important;
+    border-left-color: #10b981 !important;
 }
 
 body.dark-mode .savings-panel h2 {
-    color: #c4b5fd;
+    color: #ecfdf5;
 }
 
 body.dark-mode .savings-amount {
-    color: #a78bfa;
+    color: #34d399;
 }
 
 body.dark-mode .savings-subtext {
-    color: #a78bfa;
+    color: #a7f3d0;
 }
 
 body.dark-mode .savings-badge {
-    background: #6d28d9;
+    background: #059669;
 }
 
 body.dark-mode .savings-tag {
-    background: #1e1b4b;
-    color: #c4b5fd;
-    border-color: #6d28d9;
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.35);
 }
 
 /* ==========================================
@@ -1374,18 +1453,18 @@ body.dark-mode .savings-tag {
     box-shadow: 0 5px 14px rgba(109, 40, 217, 0.4);
 }
 
-/* Dark mode – modal */
+/* Dark mode – modal (negro y verde) */
 body.dark-mode .modal-card {
-    background: #1e293b !important;
-    border: 1px solid #334155 !important;
+    background: #0c1511 !important;
+    border: 1px solid rgba(16, 185, 129, 0.28) !important;
 }
 
 body.dark-mode .modal-header {
-    border-bottom-color: #334155 !important;
+    border-bottom-color: rgba(16, 185, 129, 0.18) !important;
 }
 
 body.dark-mode .modal-header h3 {
-    color: #f1f5f9 !important;
+    color: #ecfdf5 !important;
 }
 
 body.dark-mode .modal-desc {
@@ -1393,27 +1472,40 @@ body.dark-mode .modal-desc {
 }
 
 body.dark-mode .modal-field label {
-    color: #cbd5e1 !important;
+    color: #6ee7b7 !important;
 }
 
 body.dark-mode .modal-field input {
-    background: #0f172a !important;
-    border-color: #475569 !important;
-    color: #f8fafc !important;
+    background: #060b09 !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+    color: #ecfdf5 !important;
 }
 
 body.dark-mode .modal-footer {
-    border-top-color: #334155 !important;
+    border-top-color: rgba(16, 185, 129, 0.18) !important;
 }
 
 body.dark-mode .btn-cancel {
-    background: #334155 !important;
+    background: #13211b !important;
     color: #cbd5e1 !important;
-    border-color: #475569 !important;
+    border-color: rgba(16, 185, 129, 0.25) !important;
 }
 
 body.dark-mode .btn-cancel:hover {
-    background: #475569 !important;
+    background: #1b2f26 !important;
+}
+
+body.dark-mode .btn-confirm,
+body.dark-mode .btn-save-settings {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    color: #022c22 !important;
+    box-shadow: 0 3px 12px rgba(16, 185, 129, 0.35) !important;
+}
+
+body.dark-mode .btn-confirm:hover,
+body.dark-mode .btn-save-settings:hover {
+    background: linear-gradient(135deg, #34d399, #10b981) !important;
+    box-shadow: 0 5px 16px rgba(16, 185, 129, 0.45) !important;
 }
 
 /* ==========================================
@@ -1440,14 +1532,14 @@ body.dark-mode .btn-cancel:hover {
 }
 
 body.dark-mode .pin-digit, body.dark-mode .pin-digit-confirm {
-    background: #0f172a;
-    border-color: #334155;
-    color: #f8fafc;
+    background: #060b09;
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #ecfdf5;
 }
 
 body.dark-mode .pin-digit:focus, body.dark-mode .pin-digit-confirm:focus {
-    border-color: #8b5cf6;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
 }
 
 .scope-toggle-btn {
@@ -1470,16 +1562,16 @@ body.dark-mode .pin-digit:focus, body.dark-mode .pin-digit-confirm:focus {
 }
 
 body.dark-mode .scope-toggle-btn {
-    background: #1e293b;
-    border-color: #334155;
+    background: #0a120e;
+    border-color: rgba(16, 185, 129, 0.25);
     color: #94a3b8;
 }
 
 body.dark-mode .scope-toggle-btn.active {
-    background: #8b5cf6;
-    color: #ffffff;
-    border-color: #8b5cf6;
-    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+    background: #10b981;
+    color: #022c22;
+    border-color: #10b981;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
 }
 
 .scope-badge {
@@ -1516,21 +1608,21 @@ body.dark-mode .scope-toggle-btn.active {
 }
 
 body.dark-mode .scope-badge.scope-personal {
-    background: rgba(14, 165, 233, 0.2);
-    color: #7dd3fc;
+    background: rgba(20, 184, 166, 0.18);
+    color: #5eead4;
 }
 
 body.dark-mode .scope-badge.scope-personal:hover {
-    background: rgba(14, 165, 233, 0.35);
+    background: rgba(20, 184, 166, 0.32);
 }
 
 body.dark-mode .scope-badge.scope-pareja {
-    background: rgba(168, 85, 247, 0.2);
-    color: #d8b4fe;
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
 }
 
 body.dark-mode .scope-badge.scope-pareja:hover {
-    background: rgba(168, 85, 247, 0.35);
+    background: rgba(34, 197, 94, 0.34);
 }
 
 /* ==========================================
@@ -1722,30 +1814,30 @@ body.dark-mode .scope-badge.scope-pareja:hover {
     box-shadow: 0 5px 14px rgba(37, 99, 235, 0.38);
 }
 
-/* Modo Oscuro para Modal de Configuración */
+/* Modo Oscuro para Modal de Configuración (negro y verde) */
 body.dark-mode .settings-modal-card {
-    background: #1e293b !important;
-    border: 1px solid #334155 !important;
+    background: #0c1511 !important;
+    border: 1px solid rgba(16, 185, 129, 0.28) !important;
 }
 
 body.dark-mode .settings-body::-webkit-scrollbar-thumb {
-    background: #475569;
+    background: rgba(16, 185, 129, 0.35);
 }
 
 body.dark-mode .settings-field label {
-    color: #cbd5e1;
+    color: #6ee7b7;
 }
 
 body.dark-mode .settings-input {
-    background: #0f172a;
-    border-color: #334155;
-    color: #f8fafc;
+    background: #060b09;
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #ecfdf5;
 }
 
 body.dark-mode .settings-input:focus {
-    background: #0f172a;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    background: #060b09;
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
 }
 
 body.dark-mode .settings-help-text {
@@ -1753,33 +1845,33 @@ body.dark-mode .settings-help-text {
 }
 
 body.dark-mode .btn-fetch-rate {
-    background: #0f172a;
-    border-color: #334155;
-    color: #cbd5e1;
+    background: #070d0a;
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #a7f3d0;
 }
 
 body.dark-mode .btn-fetch-rate:hover {
-    background: #1e293b;
-    border-color: #475569;
+    background: rgba(16, 185, 129, 0.18);
+    border-color: #10b981;
 }
 
 body.dark-mode .settings-security-box {
-    border-color: #334155;
-    background: #0f172a;
+    border-color: rgba(16, 185, 129, 0.22);
+    background: #070d0a;
 }
 
 body.dark-mode .settings-security-title {
-    color: #e2e8f0;
+    color: #d1fae5;
 }
 
 body.dark-mode .btn-settings-action {
-    background: #1e293b;
-    border-color: #334155;
-    color: #cbd5e1;
+    background: #0f1c16;
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #d1fae5;
 }
 
 body.dark-mode .btn-settings-action:hover {
-    background: #334155;
+    background: #172a21;
 }
 
 body.dark-mode .btn-danger-action {
@@ -1794,8 +1886,8 @@ body.dark-mode .btn-danger-action:hover {
 }
 
 body.dark-mode .settings-modal-footer {
-    border-top-color: #334155;
-    background: #1e293b;
+    border-top-color: rgba(16, 185, 129, 0.18);
+    background: #0c1511;
 }
 
 @media (max-width: 520px) {
@@ -1810,4 +1902,702 @@ body.dark-mode .settings-modal-footer {
         padding: 12px 16px;
     }
 }
+
+/* ==========================================
+   NAVEGADOR DE MESES E HISTORIAL MENSUAL
+   ========================================== */
+.movements-month-bar {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.month-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.month-nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.month-arrow-btn {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+}
+
+.month-arrow-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.month-select-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.month-icon {
+    position: absolute;
+    left: 11px;
+    font-size: 0.95rem;
+    pointer-events: none;
+}
+
+.month-select {
+    width: auto;
+    min-width: 215px;
+    padding: 9px 14px 9px 34px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.month-quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.month-pill-btn {
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.month-pill-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.month-pill-btn.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+}
+
+/* Dato secundario en tarjeta Balance */
+.card-subnote {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    margin-top: -2px;
+    z-index: 2;
+}
+
+/* Subtítulo mensual en Fondo de Ahorro */
+.savings-month-note {
+    display: inline-block;
+    margin: 4px 0 6px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #6d28d9;
+}
+
+/* Cabecera y buscador de Movimientos */
+.movements-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.period-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.movements-filters-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.search-input {
+    width: 220px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 0.88rem;
+}
+
+.movements-filters-wrap select {
+    width: auto;
+    min-width: 150px;
+    padding: 9px 12px;
+}
+
+.table-empty-cell,
+.empty-state-text,
+.monthly-empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: #64748b;
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+/* Panel de Resumen e Historial Mes a Mes */
+.monthly-history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.monthly-history-subtitle {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.monthly-history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+}
+
+.monthly-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    font-family: inherit;
+    font-weight: normal;
+}
+
+.monthly-card:hover {
+    border-color: #93c5fd;
+    background: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.monthly-card.active {
+    border: 2px solid #2563eb;
+    background: #eff6ff;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.16);
+}
+
+.monthly-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.monthly-card-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.monthly-card-count {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #64748b;
+    background: #e2e8f0;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.monthly-card-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+}
+
+.monthly-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.84rem;
+}
+
+.monthly-stat-label {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.monthly-stat-value {
+    font-weight: 700;
+}
+
+.monthly-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 0.84rem;
+    color: #475569;
+    font-weight: 600;
+    width: 100%;
+}
+
+.monthly-card-balance.positive {
+    color: #16a34a;
+}
+
+.monthly-card-balance.negative {
+    color: #dc2626;
+}
+
+.category-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+/* Dark Mode — Navegador de Meses e Historial Mensual (negro y verde) */
+body.dark-mode .movements-month-bar {
+    border-bottom-color: rgba(16, 185, 129, 0.18);
+}
+
+body.dark-mode .month-arrow-btn {
+    background: #070d0a;
+    border-color: rgba(16, 185, 129, 0.32);
+    color: #a7f3d0;
+}
+
+body.dark-mode .month-arrow-btn:hover {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: #10b981;
+    color: #ecfdf5;
+}
+
+body.dark-mode .month-pill-btn {
+    background: #070d0a;
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #a7f3d0;
+}
+
+body.dark-mode .month-pill-btn:hover {
+    background: rgba(16, 185, 129, 0.22);
+    color: #ecfdf5;
+}
+
+body.dark-mode .month-pill-btn.active {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: #10b981;
+    color: #022c22;
+    box-shadow: 0 3px 12px rgba(16, 185, 129, 0.38);
+}
+
+body.dark-mode .card-subnote {
+    color: #94a3b8 !important;
+}
+
+body.dark-mode .savings-month-note {
+    color: #6ee7b7 !important;
+}
+
+body.dark-mode .period-badge {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+body.dark-mode .count-badge {
+    background: rgba(16, 185, 129, 0.12);
+    color: #a7f3d0;
+}
+
+body.dark-mode .monthly-card {
+    background: rgba(7, 13, 10, 0.78);
+    border-color: rgba(16, 185, 129, 0.18);
+}
+
+body.dark-mode .monthly-card:hover {
+    background: rgba(12, 26, 19, 0.92);
+    border-color: rgba(16, 185, 129, 0.45);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+body.dark-mode .monthly-card.active {
+    background: rgba(16, 185, 129, 0.16);
+    border: 2px solid #10b981;
+    box-shadow: 0 4px 18px rgba(16, 185, 129, 0.25);
+}
+
+body.dark-mode .monthly-card-title {
+    color: #ecfdf5;
+}
+
+body.dark-mode .monthly-card-count {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+}
+
+body.dark-mode .monthly-stat-label {
+    color: #94a3b8;
+}
+
+body.dark-mode .monthly-card-footer {
+    border-top-color: rgba(16, 185, 129, 0.16);
+    color: #cbd5e1;
+}
+
+body.dark-mode .monthly-card-balance.positive {
+    color: #4ade80;
+}
+
+body.dark-mode .monthly-card-balance.negative {
+    color: #f87171;
+}
+
+body.dark-mode .table-empty-cell,
+body.dark-mode .empty-state-text,
+body.dark-mode .monthly-empty-state {
+    color: #94a3b8;
+}
+
+@media (max-width: 768px) {
+    .movements-month-bar {
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+    }
+    .month-nav-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .month-nav-controls {
+        justify-content: space-between;
+    }
+    .month-select-wrap {
+        flex: 1;
+    }
+    .month-select {
+        width: 100%;
+        min-width: 0;
+    }
+    .month-quick-actions {
+        justify-content: stretch;
+    }
+    .month-pill-btn {
+        flex: 1;
+        text-align: center;
+    }
+    .movements-filters-wrap {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .search-input,
+    .movements-filters-wrap select {
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   PULIDO ESTÉTICO & MINIMALISTA GLOBAL
+   ========================================== */
+
+/* Números tabulares en todas las cifras financieras */
+.card strong,
+.savings-amount,
+.monthly-stat-value,
+.monthly-card-balance,
+td {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Navbar más ligera y translúcida */
+.navbar {
+    padding: 13px 28px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    box-shadow: 0 1px 16px rgba(15, 23, 42, 0.04);
+}
+
+.navbar-brand h1 {
+    font-size: 1.32rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.navbar-brand p {
+    font-size: 0.78rem;
+    letter-spacing: 0.01em;
+}
+
+/* Pestañas tipo cápsula minimalista */
+.tab-btn {
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.tab-btn.active {
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+}
+
+/* Tarjetas del dashboard más limpias y aireadas */
+.card {
+    border-radius: 18px;
+    padding: 22px 24px;
+    border-left-width: 3px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-left: 3px solid transparent;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.card::before {
+    display: none;
+}
+
+.card-icon {
+    top: 16px;
+    right: 18px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 20px;
+    opacity: 0.75;
+    background: rgba(15, 23, 42, 0.04);
+}
+
+.card span {
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+}
+
+.card strong {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+/* Paneles minimalistas con efecto vidrio sutil */
+.panel {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border-radius: 18px;
+    padding: 24px 26px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 4px 22px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.panel h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* Savings panel más limpio */
+.savings-panel {
+    border-radius: 18px;
+    border-left-width: 3px;
+}
+
+.savings-amount {
+    letter-spacing: -0.03em;
+}
+
+/* Inputs, selects y botones minimalistas */
+input,
+select {
+    border-radius: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-primary {
+    border-radius: 12px;
+    padding: 13px 20px;
+    letter-spacing: -0.01em;
+}
+
+/* Tablas con más aire y tipografía limpia */
+th {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    padding: 12px 13px;
+}
+
+td {
+    padding: 13px;
+    font-size: 0.9rem;
+}
+
+/* Refinamiento estético específico para DARK MODE (Negro & Verde Esmeralda) */
+body.dark-mode .navbar {
+    background: rgba(6, 11, 9, 0.72) !important;
+    border-bottom: 1px solid rgba(16, 185, 129, 0.16) !important;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.dark-mode .card {
+    background: rgba(9, 16, 13, 0.62) !important;
+    border: 1px solid rgba(16, 185, 129, 0.14) !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+body.dark-mode .card:hover {
+    border-color: rgba(16, 185, 129, 0.34) !important;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 24px rgba(16, 185, 129, 0.09) !important;
+}
+
+body.dark-mode .card-icon {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.16);
+}
+
+body.dark-mode .income {
+    border-left: 3px solid #22c55e !important;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.11) 0%, rgba(9, 15, 12, 0.72) 65%) !important;
+}
+
+body.dark-mode .expense {
+    border-left: 3px solid #f87171 !important;
+    background: linear-gradient(145deg, rgba(239, 68, 68, 0.09) 0%, rgba(9, 15, 12, 0.72) 65%) !important;
+}
+
+body.dark-mode .balance {
+    border-left: 3px solid #10b981 !important;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.13) 0%, rgba(9, 15, 12, 0.72) 65%) !important;
+}
+
+body.dark-mode .panel,
+body.dark-mode section {
+    background: rgba(9, 16, 13, 0.62) !important;
+    border: 1px solid rgba(16, 185, 129, 0.13) !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+body.dark-mode section.dashboard {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+body.dark-mode .savings-panel {
+    background: linear-gradient(135deg, rgba(10, 32, 23, 0.78) 0%, rgba(7, 15, 12, 0.74) 100%) !important;
+    border: 1px solid rgba(16, 185, 129, 0.24) !important;
+    border-left: 3px solid #10b981 !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.48), 0 0 30px rgba(16, 185, 129, 0.07) !important;
+}
+
+body.dark-mode .monthly-card {
+    border-radius: 14px;
+    background: rgba(6, 12, 9, 0.66);
+    border: 1px solid rgba(16, 185, 129, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+body.dark-mode .monthly-card:hover {
+    background: rgba(11, 24, 18, 0.85);
+    border-color: rgba(16, 185, 129, 0.4);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(16, 185, 129, 0.1);
+}
+
+body.dark-mode .monthly-card.active {
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.18), rgba(8, 17, 13, 0.88));
+    border: 1.5px solid #10b981;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 20px rgba(16, 185, 129, 0.18);
+}
+
+body.dark-mode .tab-btn.active {
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.32) !important;
+}
+
+/* Scrollbar minimalista en modo oscuro */
+body.dark-mode::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+body.dark-mode::-webkit-scrollbar-track {
+    background: #040706;
+}
+
+body.dark-mode::-webkit-scrollbar-thumb {
+    background: rgba(16, 185, 129, 0.25);
+    border-radius: 999px;
+}
+
+body.dark-mode::-webkit-scrollbar-thumb:hover {
+    background: rgba(16, 185, 129, 0.45);
+}
+
+
 

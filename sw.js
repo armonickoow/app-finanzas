@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzas-aussie-v9';
+const CACHE_NAME = 'finanzas-aussie-v13';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS_TO_CACHE = [
   './js/data/categories.js',
   './js/modules/auth.js',
   './js/modules/excel.js',
+  './js/modules/months.js',
   './js/modules/summary.js',
   './js/modules/theme.js',
   './js/modules/ui.js',

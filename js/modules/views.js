@@ -34,7 +34,7 @@ export function cambiarVista(nuevaVista, usuarioLogueado, todosLosMovimientos, c
   }
 }
 
-export function actualizarTextosContextuales(vista) {
+export function actualizarTextosContextuales(vista, isMonthFiltered = false) {
   if (typeof document === 'undefined') return;
 
   const cardIncomeLabel = document.getElementById("cardIncomeLabel");
@@ -48,9 +48,9 @@ export function actualizarTextosContextuales(vista) {
   const movementScopeInput = document.getElementById("movementScope");
 
   if (vista === 'mis_gastos') {
-    if (cardIncomeLabel) cardIncomeLabel.textContent = "💵 Ingresos Personales";
-    if (cardExpenseLabel) cardExpenseLabel.textContent = "🔴 Egresos Personales";
-    if (cardBalanceLabel) cardBalanceLabel.textContent = "💳 Saldo Disponible Personal";
+    if (cardIncomeLabel) cardIncomeLabel.textContent = isMonthFiltered ? "💵 Ingresos del Mes" : "💵 Ingresos Personales";
+    if (cardExpenseLabel) cardExpenseLabel.textContent = isMonthFiltered ? "🔴 Egresos del Mes" : "🔴 Egresos Personales";
+    if (cardBalanceLabel) cardBalanceLabel.textContent = isMonthFiltered ? "💳 Balance del Mes" : "💳 Saldo Disponible Personal";
     if (savingsTitle) savingsTitle.textContent = "Fondo de Ahorro Personal";
     if (savingsSubtext) savingsSubtext.textContent = "Tu ahorro personal independiente, no compartido con tu pareja.";
     if (formHeader) formHeader.textContent = "Registrar movimiento personal";
@@ -58,9 +58,9 @@ export function actualizarTextosContextuales(vista) {
     if (scopePersonalBtn) scopePersonalBtn.classList.add("active");
     if (scopeParejaBtn) scopeParejaBtn.classList.remove("active");
   } else if (vista === 'pareja') {
-    if (cardIncomeLabel) cardIncomeLabel.textContent = "💵 Ingresos de Pareja";
-    if (cardExpenseLabel) cardExpenseLabel.textContent = "🔴 Egresos de Pareja";
-    if (cardBalanceLabel) cardBalanceLabel.textContent = "💳 Saldo Disponible de Pareja";
+    if (cardIncomeLabel) cardIncomeLabel.textContent = isMonthFiltered ? "💵 Ingresos Pareja (Mes)" : "💵 Ingresos de Pareja";
+    if (cardExpenseLabel) cardExpenseLabel.textContent = isMonthFiltered ? "🔴 Egresos Pareja (Mes)" : "🔴 Egresos de Pareja";
+    if (cardBalanceLabel) cardBalanceLabel.textContent = isMonthFiltered ? "💳 Balance Pareja (Mes)" : "💳 Saldo Disponible de Pareja";
     if (savingsTitle) savingsTitle.textContent = "Fondo de Ahorro de Pareja";
     if (savingsSubtext) savingsSubtext.textContent = "Ahorro acumulado conjunto de la pareja.";
     if (formHeader) formHeader.textContent = "Registrar movimiento de pareja";

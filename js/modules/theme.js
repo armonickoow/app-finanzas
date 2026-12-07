@@ -3,7 +3,7 @@ const themeToggleBtn = document.getElementById("themeToggleBtn");
 function updateMetaThemeColor(isDark) {
     let metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-        metaThemeColor.setAttribute("content", isDark ? "#0f0c29" : "#f8fafc");
+        metaThemeColor.setAttribute("content", isDark ? "#050807" : "#f8fafc");
     }
 }
 
@@ -40,4 +40,5 @@ function toggleTheme() {
     }
     
     updateMetaThemeColor(isDark);
+    window.dispatchEvent(new CustomEvent("themeChanged", { detail: { isDark } }));
 }

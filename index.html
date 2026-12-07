@@ -7,9 +7,12 @@
     
     <!-- Configuración PWA -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0f0c29">
+    <meta name="theme-color" content="#050807">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/style.css">
     <link rel="icon" href="data:,">
 
@@ -99,8 +102,6 @@
         
     <main>
 
-        
-    
         <!-- RESUMEN OPERACIONAL -->
         <section class="dashboard">
     
@@ -118,8 +119,9 @@
     
             <div class="card balance">
                 <div class="card-icon">💳</div>
-                <span id="cardBalanceLabel">💳 Saldo Disponible Personal</span>
+                <span id="cardBalanceLabel">💳 Balance del Mes</span>
                 <strong id="balance">$0</strong>
+                <small id="balanceAccumulatedNote" class="card-subnote"></small>
             </div>
     
         </section>
@@ -130,10 +132,11 @@
                 <div class="savings-info-box">
                     <div class="savings-badge-row">
                         <span class="savings-badge">🏦 Fondo Independiente</span>
-                        <span class="savings-tag">Protegido del Saldo</span>
+                        <span class="savings-tag">Acumulado Total</span>
                     </div>
                     <h2 id="savingsSectionTitle">Fondo de Ahorro Personal</h2>
                     <strong id="totalSavings" class="savings-amount">$0</strong>
+                    <p id="savingsMonthNote" class="savings-month-note"></p>
                     <p id="savingsSectionSubtext" class="savings-subtext">Tu ahorro personal independiente, no compartido con tu pareja.</p>
                 </div>
                 <div class="savings-actions-box">
@@ -297,17 +300,41 @@
         </section>
     
     
-        <!-- FILTROS -->
-        <section class="panel">
-    
+        <!-- FILTROS Y MOVIMIENTOS -->
+        <section class="panel" id="movementsPanel">
+
+            <!-- BARRA NAVEGADORA DE MESES -->
+            <div class="month-nav-bar movements-month-bar" role="region" aria-label="Selector de período mensual">
+                <div class="month-nav-controls">
+                    <button type="button" id="btnPrevMonth" class="month-arrow-btn" title="Mes anterior" aria-label="Mes anterior">◀</button>
+                    <div class="month-select-wrap">
+                        <span class="month-icon" aria-hidden="true">📅</span>
+                        <select id="monthSelect" class="month-select" aria-label="Seleccionar mes">
+                            <option value="all">Todo el histórico</option>
+                        </select>
+                    </div>
+                    <button type="button" id="btnNextMonth" class="month-arrow-btn" title="Mes siguiente" aria-label="Mes siguiente">▶</button>
+                </div>
+
+                <div class="month-quick-actions">
+                    <button type="button" id="btnCurrentMonth" class="month-pill-btn" title="Ir al mes actual">Hoy</button>
+                    <button type="button" id="btnAllMonths" class="month-pill-btn" title="Ver todos los meses acumulados">📚 Todo el histórico</button>
+                </div>
+            </div>
+
             <div class="filter-header">
     
-                <h2>Movimientos</h2>
+                <div class="movements-title-wrap">
+                    <h2 style="margin: 0;">Movimientos</h2>
+                    <span id="movementsPeriodBadge" class="period-badge">Mes actual</span>
+                    <span id="movementsCountBadge" class="count-badge">0</span>
+                </div>
     
-                <div>
-    
+                <div class="movements-filters-wrap">
+                    <input type="search" id="searchTransactions" class="search-input" placeholder="🔍 Buscar movimiento..." aria-label="Buscar movimientos">
+
                     <select id="filterType">
-                        <option value="todos">Todos</option>
+                        <option value="todos">Todos los tipos</option>
                         <option value="ingreso">Ingresos</option>
                         <option value="egreso">Egresos</option>
                         <option value="ahorro">Ahorros</option>
@@ -351,10 +378,29 @@
         </section>
     
     
+        <!-- RESUMEN E HISTORIAL MES A MES -->
+        <section class="panel monthly-history-panel">
+            <div class="monthly-history-header">
+                <div>
+                    <h2 style="margin: 0;">📆 Resumen e Historial Mes a Mes</h2>
+                    <p class="monthly-history-subtitle">Haz clic en cualquier mes para explorar sus movimientos y gastos.</p>
+                </div>
+            </div>
+
+            <div class="chart-container monthly-chart-container" style="position: relative; height: 240px; width: 100%; margin-bottom: 20px;">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+
+            <div id="monthlyHistoryList" class="monthly-history-grid"></div>
+        </section>
+
         <!-- RESUMEN CATEGORÍAS -->
         <section class="panel">
     
-            <h2>📊 Gastos por categoría</h2>
+            <div class="category-panel-header">
+                <h2 style="margin: 0;">📊 Gastos por categoría</h2>
+                <span id="categoryPeriodBadge" class="period-badge">Mes actual</span>
+            </div>
     
             <!-- CONTENEDOR DEL GRÁFICO (Chart.js) -->
             <div class="chart-container" style="position: relative; height:250px; width:100%; margin-bottom: 20px;">

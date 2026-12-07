@@ -14,7 +14,18 @@ import { renderTable, populateCategoryFilter } from "./modules/ui.js";
 import { exportToExcel } from "./modules/excel.js";
 import { loginUser, logoutUser, getCurrentUser, onAuthStateChange } from "./modules/auth.js";
 import { initTheme } from "./modules/theme.js";
-import { cambiarVista, filtrarMovimientos, getVistaActual } from "./modules/views.js";
+import { cambiarVista, filtrarMovimientos, getVistaActual, actualizarTextosContextuales } from "./modules/views.js";
+import {
+    getCurrentMonthKey,
+    getSelectedMonth,
+    setSelectedMonth,
+    getMonthKeyFromDate,
+    formatMonthLabel,
+    shiftMonth,
+    filterTransactionsByMonth,
+    updateMonthNavigatorUI,
+    renderMonthlyHistory
+} from "./modules/months.js";
 import { supabaseClient } from "./config.js";
 
 let transactions = [];
@@ -76,7 +87,15 @@ const amountInputLabel = document.getElementById("amountInputLabel");
 const amountConversionPreview = document.getElementById("amountConversionPreview");
 const filterType = document.getElementById("filterType");
 const filterCategory = document.getElementById("filterCategory");
+const searchTransactions = document.getElementById("searchTransactions");
 const exportBtn = document.getElementById("exportExcel");
+
+// Navegador de Meses
+const btnPrevMonth = document.getElementById("btnPrevMonth");
+const btnNextMonth = document.getElementById("btnNextMonth");
+const monthSelect = document.getElementById("monthSelect");
+const btnCurrentMonth = document.getElementById("btnCurrentMonth");
+const btnAllMonths = document.getElementById("btnAllMonths");
 
 // Selector de Ámbito en Formulario
 const scopeBtnPersonal = document.getElementById("scopeBtnPersonal");
@@ -88,21 +107,69 @@ const formHeaderTitle = document.getElementById("formHeaderTitle");
 const btnMisGastos = document.getElementById("btn-mis-gastos");
 const btnPareja = document.getElementById("btn-pareja");
 
-if (date) date.value = new Date().toISOString().split("T")[0];
+function getLocalTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+if (date) date.value = getLocalTodayISO();
+
+function refreshTableOnly() {
+    const allViewTx = filtrarMovimientos(transactions, currentUser);
+    const periodTx = filterTransactionsByMonth(allViewTx, getSelectedMonth());
+    renderTable(periodTx, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
+}
 
 if (category) category.addEventListener("change", updateSubcategories);
 if (filterType) {
-    filterType.addEventListener("change", () => {
-        const visible = filtrarMovimientos(transactions, currentUser);
-        renderTable(visible, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
-    });
+    filterType.addEventListener("change", refreshTableOnly);
 }
 if (filterCategory) {
-    filterCategory.addEventListener("change", () => {
-        const visible = filtrarMovimientos(transactions, currentUser);
-        renderTable(visible, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
+    filterCategory.addEventListener("change", refreshTableOnly);
+}
+if (searchTransactions) {
+    searchTransactions.addEventListener("input", refreshTableOnly);
+}
+
+// Eventos Navegador de Meses
+if (btnPrevMonth) {
+    btnPrevMonth.addEventListener("click", () => {
+        setSelectedMonth(shiftMonth(getSelectedMonth(), -1));
+        renderApp();
     });
 }
+if (btnNextMonth) {
+    btnNextMonth.addEventListener("click", () => {
+        setSelectedMonth(shiftMonth(getSelectedMonth(), 1));
+        renderApp();
+    });
+}
+if (monthSelect) {
+    monthSelect.addEventListener("change", () => {
+        setSelectedMonth(monthSelect.value);
+        renderApp();
+    });
+}
+if (btnCurrentMonth) {
+    btnCurrentMonth.addEventListener("click", () => {
+        setSelectedMonth(getCurrentMonthKey());
+        renderApp();
+    });
+}
+if (btnAllMonths) {
+    btnAllMonths.addEventListener("click", () => {
+        setSelectedMonth("all");
+        renderApp();
+    });
+}
+
+// Re-renderizar gráficos cuando cambia el tema (Claro / Oscuro)
+window.addEventListener("themeChanged", () => {
+    if (currentUser) renderApp();
+});
 if (exportBtn) exportBtn.addEventListener("click", () => exportToExcel(transactions, currentUser));
 
 export function updateAmountLabels() {
@@ -257,11 +324,19 @@ if (hamburgerBtn && navbarActions) {
 }
 
 function renderApp() {
-    const visibleTransactions = filtrarMovimientos(transactions, currentUser);
-    updateSummaryCards(visibleTransactions);
-    populateCategoryFilter(visibleTransactions);
-    renderTable(visibleTransactions, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
-    renderCategorySummary(visibleTransactions);
+    const allViewTransactions = filtrarMovimientos(transactions, currentUser);
+    const activeMonth = getSelectedMonth();
+    const isMonthFiltered = activeMonth !== "all";
+    const monthLabel = formatMonthLabel(activeMonth);
+    const periodTransactions = filterTransactionsByMonth(allViewTransactions, activeMonth);
+
+    actualizarTextosContextuales(getVistaActual(), isMonthFiltered);
+    updateMonthNavigatorUI(allViewTransactions);
+    updateSummaryCards(periodTransactions, allViewTransactions, activeMonth, monthLabel);
+    populateCategoryFilter(periodTransactions);
+    renderTable(periodTransactions, handleDeleteTransaction, currentUser ? currentUser.id : null, handleToggleScope, handleOpenEditModal);
+    renderMonthlyHistory(allViewTransactions, () => renderApp());
+    renderCategorySummary(periodTransactions);
 }
 
 async function handleToggleScope(id, currentIsPersonal) {
@@ -319,9 +394,14 @@ if (form) {
             const savedItem = await insertMovimiento(newTransaction);
             if (savedItem) {
                 transactions.unshift(savedItem);
+                // Si se registró un movimiento en otro mes mientras está filtrado por mes, saltar a ese mes para verlo inmediatamente
+                const txMonth = getMonthKeyFromDate(savedItem.date);
+                if (txMonth && getSelectedMonth() !== "all" && txMonth !== getSelectedMonth()) {
+                    setSelectedMonth(txMonth);
+                }
                 renderApp();
                 form.reset();
-                if (date) date.value = new Date().toISOString().split("T")[0];
+                if (date) date.value = getLocalTodayISO();
                 subcategory.innerHTML = `<option value="">Seleccionar</option>`;
                 // Restaurar el selector de ámbito según la vista actual
                 if (movementScope) {
@@ -376,7 +456,7 @@ const btnDepositSavings   = document.getElementById("btnDepositSavings");
 function openSavingsModal(mode) {
     if (!savingsModal) return;
     if (savingsTransferType) savingsTransferType.value = mode;
-    if (savingsTransferDate) savingsTransferDate.value = new Date().toISOString().split("T")[0];
+    if (savingsTransferDate) savingsTransferDate.value = getLocalTodayISO();
     if (savingsTransferAmt)  savingsTransferAmt.value  = "";
     if (savingsTransferDesc) savingsTransferDesc.value = "";
     if (savingsTransferPriv) savingsTransferPriv.checked = false;
@@ -754,6 +834,7 @@ if (editForm) {
                 if (idx !== -1) {
                     transactions[idx] = { ...transactions[idx], ...saved };
                 }
+                transactions.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
                 renderApp();
                 closeEditModalFn();
             }

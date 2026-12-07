@@ -4,8 +4,8 @@
   "description": "App de control financiero personal y de pareja.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f0c29",
-  "theme_color": "#0f0c29",
+  "background_color": "#050807",
+  "theme_color": "#050807",
   "orientation": "portrait",
   "icons": [
     {

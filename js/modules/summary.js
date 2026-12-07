@@ -37,7 +37,7 @@ export function formatDate(dateString) {
   return date.toLocaleDateString("es-CL");
 }
 
-export function updateSummaryCards(transactions) {
+function calculateTotals(transactions = []) {
   let income = 0;
   let expense = 0;
   let savings = 0;
@@ -63,21 +63,55 @@ export function updateSummaryCards(transactions) {
       }
   });
 
+  return { income, expense, savings, availableBalance };
+}
+
+export function updateSummaryCards(periodTransactions, allViewTransactions = null, selectedMonth = "all", monthLabel = "") {
+  const periodTotals = calculateTotals(periodTransactions);
+  const allTotals = allViewTransactions ? calculateTotals(allViewTransactions) : periodTotals;
+  const isFilteredByMonth = Boolean(selectedMonth && selectedMonth !== "all");
+
   const totalIncomeEl = document.getElementById("totalIncome");
   const totalExpenseEl = document.getElementById("totalExpense");
   const totalSavingsEl = document.getElementById("totalSavings");
   const balanceEl = document.getElementById("balance");
+  const balanceAccumulatedNote = document.getElementById("balanceAccumulatedNote");
+  const savingsMonthNote = document.getElementById("savingsMonthNote");
 
-  if (totalIncomeEl) totalIncomeEl.textContent = formatCurrency(income);
-  if (totalExpenseEl) totalExpenseEl.textContent = formatCurrency(expense);
-  if (totalSavingsEl) totalSavingsEl.textContent = formatCurrency(savings);
+  if (totalIncomeEl) totalIncomeEl.textContent = formatCurrency(periodTotals.income);
+  if (totalExpenseEl) totalExpenseEl.textContent = formatCurrency(periodTotals.expense);
+
+  // Fondo de Ahorro: siempre acumulado total + nota con ahorro neto del mes seleccionado
+  if (totalSavingsEl) totalSavingsEl.textContent = formatCurrency(allTotals.savings);
+  if (savingsMonthNote) {
+      if (isFilteredByMonth) {
+          const sign = periodTotals.savings > 0 ? "+" : (periodTotals.savings < 0 ? "-" : "");
+          const formattedMonthSavings = formatCurrency(Math.abs(periodTotals.savings));
+          savingsMonthNote.textContent = `En ${monthLabel || selectedMonth}: ${sign}${formattedMonthSavings}`;
+          savingsMonthNote.style.display = "block";
+      } else {
+          savingsMonthNote.textContent = "";
+          savingsMonthNote.style.display = "none";
+      }
+  }
   
+  // Saldo / Balance: muestra el balance del mes seleccionado + acumulado total como dato secundario
   if (balanceEl) {
-      balanceEl.textContent = formatCurrency(availableBalance);
-      if (availableBalance < 0) {
+      balanceEl.textContent = formatCurrency(periodTotals.availableBalance);
+      if (periodTotals.availableBalance < 0) {
           balanceEl.style.color = "#ef4444";
       } else {
           balanceEl.style.color = "";
+      }
+  }
+
+  if (balanceAccumulatedNote) {
+      if (isFilteredByMonth) {
+          balanceAccumulatedNote.textContent = `Acumulado total: ${formatCurrency(allTotals.availableBalance)}`;
+          balanceAccumulatedNote.style.display = "block";
+      } else {
+          balanceAccumulatedNote.textContent = "Acumulado histórico completo";
+          balanceAccumulatedNote.style.display = "block";
       }
   }
 }
@@ -101,6 +135,20 @@ export function renderCategorySummary(transactions) {
       });
 
   const entries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const chartContainer = document.getElementById("expenseChart")?.parentElement;
+
+  if (entries.length === 0) {
+      if (expenseChartInstance) {
+          expenseChartInstance.destroy();
+          expenseChartInstance = null;
+      }
+      if (chartContainer) chartContainer.style.display = "none";
+      container.innerHTML = `<p class="empty-state-text">No hay egresos registrados en este período.</p>`;
+      return;
+  }
+
+  if (chartContainer) chartContainer.style.display = "block";
+
   const currency = getCurrency();
   const rate = getExchangeRate();
   const isDecimal = currency === "AUD" || currency === "USD";

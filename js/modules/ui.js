@@ -3,6 +3,15 @@ import { formatCurrency, formatDate } from "./summary.js";
 const table = document.getElementById("transactionsTable");
 const filterType = document.getElementById("filterType");
 const filterCategory = document.getElementById("filterCategory");
+const searchInput = document.getElementById("searchTransactions");
+const movementsCountBadge = document.getElementById("movementsCountBadge");
+
+function normalizeSearchText(str) {
+    return String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
 
 export function renderTable(transactions, onDeleteCallback, currentUserId, onToggleScopeCallback, onEditCallback) {
     if (!table) return;
@@ -11,8 +20,9 @@ export function renderTable(transactions, onDeleteCallback, currentUserId, onTog
 
     const activeUserId = typeof currentUserId === 'object' && currentUserId ? currentUserId.id : currentUserId;
 
-    const selectedType = filterType.value;
-    const selectedCategory = filterCategory.value;
+    const selectedType = filterType ? filterType.value : "todos";
+    const selectedCategory = filterCategory ? filterCategory.value : "todos";
+    const query = searchInput ? normalizeSearchText(searchInput.value.trim()) : "";
 
     if (selectedType !== "todos") {
         filtered = filtered.filter(t => t.type === selectedType);
@@ -20,6 +30,33 @@ export function renderTable(transactions, onDeleteCallback, currentUserId, onTog
 
     if (selectedCategory !== "todos") {
         filtered = filtered.filter(t => t.category === selectedCategory);
+    }
+
+    if (query) {
+        filtered = filtered.filter(t => {
+            const haystack = normalizeSearchText(
+                `${t.description || ""} ${t.category || ""} ${t.subcategory || ""} ${t.payment || ""} ${formatDate(t.date)}`
+            );
+            return haystack.includes(query);
+        });
+    }
+
+    if (movementsCountBadge) {
+        movementsCountBadge.textContent = String(filtered.length);
+    }
+
+    if (filtered.length === 0) {
+        const emptyRow = document.createElement("tr");
+        const emptyCell = document.createElement("td");
+        emptyCell.colSpan = 9;
+        emptyCell.className = "table-empty-cell";
+        const rawQuery = searchInput ? searchInput.value.trim() : "";
+        emptyCell.textContent = rawQuery
+            ? `No hay movimientos en este período que coincidan con "${rawQuery}".`
+            : "No hay movimientos registrados en este período.";
+        emptyRow.appendChild(emptyCell);
+        table.appendChild(emptyRow);
+        return;
     }
 
     filtered.forEach(transaction => {
@@ -112,5 +149,7 @@ export function populateCategoryFilter(transactions) {
         filterCategory.appendChild(option);
     });
 
-    filterCategory.value = currentSelected;
+    // Preservar selección solo si la categoría aún existe en el período actual
+    const hasSelected = Array.from(filterCategory.options).some(opt => opt.value === currentSelected);
+    filterCategory.value = hasSelected ? currentSelected : "todos";
 }
