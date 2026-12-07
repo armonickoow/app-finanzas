@@ -1,0 +1,45 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Se ejecuta cada 3 días a las 12:00 UTC para evitar la pausa automática por 7 días de inactividad en Supabase Free
+    - cron: '0 12 */3 * *'
+  workflow_dispatch: # Permite ejecutarlo manualmente desde GitHub -> Actions
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping Supabase Auth & Database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          URL="${SUPABASE_URL:-$(grep -oE 'https://[a-zA-Z0-9-]+\.supabase\.co' js/config.js | head -n 1)}"
+          KEY="${SUPABASE_KEY:-$(grep -oE 'SUPABASE_KEY[[:space:]]*=[[:space:]]*"[^"]+"' js/config.js | sed -E 's/.*"([^"]+)"/\1/' | head -n 1)}"
+
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "Error: No se pudo obtener SUPABASE_URL o SUPABASE_KEY"
+            exit 1
+          fi
+
+          echo "1. Verificando Auth..."
+          curl -fsS "$URL/auth/v1/health" -H "apikey: $KEY" > /dev/null
+          echo "   Auth OK"
+
+          echo "2. Consultando tabla movimientos..."
+          curl -fsS "$URL/rest/v1/movimientos?select=id&limit=1" \
+            -H "apikey: $KEY" \
+            -H "Authorization: Bearer $KEY" > /dev/null
+          echo "   Tabla movimientos OK"
+
+          echo "3. Consultando tabla perfiles..."
+          curl -fsS "$URL/rest/v1/perfiles?select=id&limit=1" \
+            -H "apikey: $KEY" \
+            -H "Authorization: Bearer $KEY" > /dev/null
+          echo "   Tabla perfiles OK"
+
+          echo "✅ Supabase Keep-Alive ejecutado correctamente."
